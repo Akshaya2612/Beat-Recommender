@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data (never commit datasets; see docs/data_sources.md)
+/data/
+*.parquet
+*.tar.gz
+*.bz2
+*.zip
+.env
