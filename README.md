@@ -1,6 +1,6 @@
 # hit-radar
 
-Class machine-learning project (non-commercial). This branch sets up the base track table from the embeat dataset.
+Class machine-learning project (non-commercial). The base data is the full embeat track table, loaded lazily from Hugging Face.
 
 ## Setup
 
@@ -9,11 +9,10 @@ You need Python 3.10 or newer. Pick one option.
 ### Option A: Python venv (recommended, no extra tools)
 
 1. Install Python 3.12 from https://www.python.org/downloads/. On Windows, check "Add python.exe to PATH" in the installer.
-2. Clone the repository and switch to this branch:
+2. Clone the repository (default branch: `main`):
    ```bash
    git clone <repo-url>
    cd hit-radar
-   git switch setup/embeat-full-table
    ```
 3. Create and activate a virtual environment:
    ```bash
@@ -37,7 +36,6 @@ If you already use Anaconda or Miniconda:
 ```bash
 git clone <repo-url>
 cd hit-radar
-git switch setup/embeat-full-table
 conda env create -f environment.yml
 conda activate hitradar
 pytest
