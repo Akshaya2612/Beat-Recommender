@@ -76,7 +76,9 @@ Rules for working with it:
 - Filter rows before converting to pandas, for example with `ds.to_table(columns=[...], filter=...)`.
 - If you need a large sample, read it in batches with `ds.to_batches(columns=[...])`.
 
-To use notebooks, start Jupyter from the same environment: `jupyter lab` (install it with `python -m pip install jupyterlab`, or `conda install -c conda-forge jupyterlab` for Option B).
+Jupyter and the notebook kernel (`ipykernel`) are installed by the `dev` extra, so they come with the setup above. Start Jupyter from the activated environment with `jupyter lab`.
+
+In VS Code, select the same environment as the notebook kernel (`.venv` for Option A, `hitradar` for Option B).
 
 ## Project layout
 

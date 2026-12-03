@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hitradar"
 version = "0.1.0"
-description = "Predict which songs enter the Billboard Hot 100 and recommend by musical taste."
+description = "Song hit prediction and musical-taste recommendation (class ML project)."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ipykernel>=6.29", "jupyterlab>=4.0", "matplotlib>=3.8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
