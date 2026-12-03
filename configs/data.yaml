@@ -1,0 +1,8 @@
+# Data source settings. Paths are relative to the repository root.
+
+embeat:
+  repo_id: GD-Studio/embeat_45m_spotify_tracks
+  repo_type: dataset
+  allow_patterns:
+    - "data/*.parquet"
+  raw_dir: data/raw/embeat
