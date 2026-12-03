@@ -11,7 +11,7 @@ You need Python 3.10 or newer. Pick one option.
 1. Install Python 3.12 from https://www.python.org/downloads/. On Windows, check "Add python.exe to PATH" in the installer.
 2. Clone the repository (default branch: `main`):
    ```bash
-   git clone <repo-url>
+   git clone https://github.com/Thiago-whatever/hit-radar.git
    cd hit-radar
    ```
 3. Create and activate a virtual environment:
@@ -34,7 +34,7 @@ You need Python 3.10 or newer. Pick one option.
 If you already use Anaconda or Miniconda:
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/Thiago-whatever/hit-radar.git
 cd hit-radar
 conda env create -f environment.yml
 conda activate hitradar
@@ -84,6 +84,7 @@ In VS Code, select the same environment as the notebook kernel (`.venv` for Opti
 
 ```
 configs/data.yaml          data source settings
+notebooks/                 exploration notebooks (start with poc.ipynb)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
