@@ -29,7 +29,7 @@ flowchart LR
 | 1. Crawl | Picks the 100k most popular 2021+ tracks, fetches each 30-second preview by ISRC | Azure Container Instances | ~94% of tracks have a preview |
 | 2. Embed | Turns each preview into vectors: three 10-second slices + their mean | Modal (L4 GPU) | MERT running |
 | 3. Train & evaluate | Baselines, contrastive head, genre/tempo agreement, robustness, listening test | Google Colab | Notebook ready |
-| 4. Demo | Record or upload audio, get the closest songs | Hugging Face Space or Modal | Planned |
+| 4. Demo | Record or upload audio, get the closest songs | Hugging Face Space (ZeroGPU) | App ready ([guide](demo/README.md)) |
 
 All data lives in one Azure storage account, keyed by the Spotify `track_id`
 (see [docs/data-layout.md](docs/data-layout.md)).
@@ -47,7 +47,7 @@ embed/                   stage 2
   embed_modal.py           batch embedding + robustness experiment on Modal GPUs
 notebooks/
   stage3_train_evaluate.ipynb
-demo/                    stage 4 (planned)
+demo/                    stage 4: Gradio app for a Hugging Face Space
 docs/                    step-by-step guides, data layout, troubleshooting
 tests/                   pytest suite (fake Deezer, fake storage, synthetic data)
 ```
