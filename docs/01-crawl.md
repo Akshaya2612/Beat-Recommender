@@ -85,6 +85,28 @@ To reselect, delete `tracks.parquet` from the file share first.
   marks them done, so a restart never re-downloads finished clips.
 - Identifies itself to Deezer with your email (`CONTACT`) in the User-Agent.
 
+## Adding a second batch (e.g. older songs)
+
+The selection can add a batch to the existing `tracks.parquet` instead of replacing it. The new
+batch skips every recording (ISRC) and Spotify id already selected, and everything already crawled
+is kept, so only the new songs are fetched.
+
+```bash
+az container delete -g msis510 -n deezer-crawler --yes          # the old job, if it still exists
+APPEND_BATCH=2 MIN_YEAR=2000 MAX_YEAR=2020 CONTACT=you@uw.edu bash crawler/azure/deploy.sh
+bash crawler/azure/status.sh                                    # progress, as before
+```
+
+In SQL terms, batch 2 is batch 1's query with `release_year BETWEEN 2000 AND 2020` and
+`isrc NOT IN (SELECT isrc FROM batch_1)`. Popularity is Spotify's mid-2025 score, so older batches
+favor songs people still play today.
+
+The container re-downloads the dataset once (~10 min), keeps a backup as
+`tracks.before-batch-2.parquet` on the file share, and writes a marker so a restart doesn't select
+again. When it finishes, `manifest.parquet` covers both batches (`batch` column). Then rerun the
+embedding job (`modal run --detach embed_modal.py`, which only embeds the new clips) and the notebook.
+Cost for ~100k more songs: under $1 of Azure compute, ~$5–6 of Modal for MERT, ~$1/month storage.
+
 ## Changing code while it runs
 
 ```bash
