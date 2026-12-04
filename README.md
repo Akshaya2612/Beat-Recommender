@@ -28,8 +28,8 @@ flowchart LR
 |---|---|---|---|
 | 1. Crawl | Picks the 100k most popular 2021+ tracks, fetches each 30-second preview by ISRC | Azure Container Instances | ~94% of tracks have a preview |
 | 2. Embed | Turns each preview into vectors: three 10-second slices + their mean | Modal (L4 GPU) | MERT running |
-| 3. Train & evaluate | Baselines, contrastive head, genre/tempo agreement, robustness, listening test | Google Colab | Notebook ready |
-| 4. Demo | Record or upload audio, get the closest songs | Hugging Face Space (ZeroGPU) | App ready ([guide](demo/README.md)) |
+| 3. Train & evaluate | Baselines, two trained heads, style/groove blend, genre/tempo agreement, robustness, listening test | Google Colab | Run 1 done; v2 ready |
+| 4. Demo | Record or upload audio, get the closest songs with a style↔groove slider and BPM | Hugging Face Space (ZeroGPU) | Live ([guide](demo/README.md)) |
 
 All data lives in one Azure storage account, keyed by the Spotify `track_id`
 (see [docs/data-layout.md](docs/data-layout.md)).
@@ -46,7 +46,8 @@ embed/                   stage 2
   encoder.py               the ONE audio -> vector function (catalog and demo share it)
   embed_modal.py           batch embedding + robustness experiment on Modal GPUs
 notebooks/
-  stage3_train_evaluate.ipynb
+  stage3_train_evaluate.ipynb   current notebook (v2)
+  runs/run1_executed.ipynb      first full run, with outputs (the tempo-shortcut finding)
 demo/                    stage 4: Gradio app for a Hugging Face Space
 docs/                    step-by-step guides, data layout, troubleshooting
 tests/                   pytest suite (fake Deezer, fake storage, synthetic data)
@@ -75,6 +76,7 @@ modal secret create azure-storage AZURE_STORAGE_CONNECTION_STRING="$(az storage 
 cd embed
 modal run --detach embed_modal.py                         # MERT, ~1 h for 94k songs
 modal run embed_modal.py --robust                         # robustness experiment, ~10 min
+modal run --detach embed_modal.py --augment               # degraded copies for training, ~40 min
 modal run --detach embed_modal.py --model clap            # optional comparison model
 ```
 

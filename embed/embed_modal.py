@@ -15,6 +15,7 @@ Setup and usage: docs/02-embed.md. In short (from the embed/ folder):
     modal run --detach embed_modal.py --model clap    # optional second model
     modal run embed_modal.py --limit 200              # quick trial
     modal run embed_modal.py --robust                 # robustness experiment
+    modal run --detach embed_modal.py --augment       # degraded copies for training (head v2)
 """
 import io
 import os
@@ -168,6 +169,101 @@ def robustness(model: str = "mert", n: int = 1500, seed: int = 510):
     return len(clips)
 
 
+
+AUG_CONDITIONS = ["noise", "room", "phone", "all"]
+
+
+def _aug_seed(tid: str, cond: str) -> int:
+    import hashlib
+    return int(hashlib.md5(f"aug-{tid}-{cond}".encode()).hexdigest()[:8], 16)
+
+
+@app.function(
+    image=image, gpu="L4", cpu=4.0, memory=16384, secrets=[azure],
+    volumes={"/cache": hf_cache}, timeout=3 * 3600, max_containers=4,
+    retries=modal.Retries(max_retries=2, initial_delay=10.0),
+)
+def augment_shard(model: str, part: str, track_ids: list) -> int:
+    """Degraded 10 s copies (noise, room, phone, all) of each song, for
+    training the head to ignore recording conditions.
+    Writes embeddings/augmented/<model>/part-<part>.parquet: track_id | condition | vector."""
+    import sys
+
+    sys.path.insert(0, "/root/app")
+    import encoder
+    import numpy as np
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    if model not in _ENC:
+        _ENC[model] = encoder.load(model, device="cuda")
+        hf_cache.commit()
+    enc = _ENC[model]
+    cc = _container_client()
+
+    def fetch(tid):
+        try:
+            wav = encoder.decode(cc.download_blob(f"previews/{tid}.mp3").readall(), enc.sr)
+            if len(wav) < enc.sr * 12:
+                return tid, None
+            return tid, [encoder.degrade(wav, enc.sr, c, seed=_aug_seed(tid, c)) for c in AUG_CONDITIONS]
+        except Exception as e:  # noqa: BLE001
+            print(f"skip {tid}: {e}")
+            return tid, None
+
+    with ThreadPoolExecutor(8) as pool:
+        got = [(t, q) for t, q in pool.map(fetch, track_ids) if q]
+    vecs = encoder.encode_many(enc, [[q] for _, qs in got for q in qs])
+    flat = np.concatenate(vecs).astype(np.float32)
+    ids = [t for t, qs in got for _ in qs]
+    conds = [c for _ in got for c in AUG_CONDITIONS]
+
+    table = pa.table({
+        "track_id": pa.array(ids, pa.string()),
+        "condition": pa.array(conds, pa.string()),
+        "vector": pa.FixedSizeListArray.from_arrays(pa.array(flat.ravel()), enc.dim),
+    })
+    buf = io.BytesIO()
+    pq.write_table(table, buf, compression="zstd")
+    cc.upload_blob(f"embeddings/augmented/{model}/part-{part}.parquet", buf.getvalue(), overwrite=True)
+    cc.upload_blob(f"embeddings/augmented/{model}/part-{part}.ids",
+                   "\n".join(t for t, _ in got).encode(), overwrite=True)
+    print(f"augment part {part}: {len(got)}/{len(track_ids)} songs x {len(AUG_CONDITIONS)} conditions")
+    return len(got)
+
+
+@app.function(image=image, secrets=[azure], timeout=12 * 3600)
+def run_augment(model: str = "mert", n: int = 50000, shard_size: int = 1000, seed: int = 7):
+    """Pick n random songs (same sample every run) and make degraded copies of
+    those not done yet. The notebook uses only the ones by training artists."""
+    import random
+
+    cc = _container_client()
+    available = sorted(
+        b.name[len("previews/"):-len(".mp3")]
+        for b in cc.list_blobs(name_starts_with="previews/") if b.name.endswith(".mp3")
+    )
+    sample = random.Random(seed).sample(available, min(n, len(available)))
+    done = set()
+    for b in cc.list_blobs(name_starts_with=f"embeddings/augmented/{model}/"):
+        if b.name.endswith(".ids"):
+            done.update(cc.download_blob(b.name).readall().decode().split())
+    pending = [t for t in sample if t not in done]
+    print(f"augment {model}: sample {len(sample)}, already done {len(done)}, to do {len(pending)}")
+    if not pending:
+        return
+    run = time.strftime("%Y%m%d-%H%M%S")
+    shards = [pending[i:i + shard_size] for i in range(0, len(pending), shard_size)]
+    total = 0
+    for r in augment_shard.starmap([(model, f"{run}-{i:04d}", s) for i, s in enumerate(shards)],
+                                   return_exceptions=True):
+        if isinstance(r, Exception):
+            print(f"shard failed (picked up on the next run): {r}")
+        else:
+            total += r
+    print(f"done: {total} songs augmented this run")
+
+
 @app.function(image=image, secrets=[azure], timeout=12 * 3600)
 def run_all(model: str = "mert", shard_size: int = 2000, limit: int = 0):
     cc = _container_client()
@@ -203,8 +299,11 @@ def run_all(model: str = "mert", shard_size: int = 2000, limit: int = 0):
 
 
 @app.local_entrypoint()
-def main(model: str = "mert", shard_size: int = 2000, limit: int = 0, robust: bool = False):
+def main(model: str = "mert", shard_size: int = 2000, limit: int = 0,
+         robust: bool = False, augment: bool = False):
     if robust:
         robustness.remote(model, limit or 1500)
+    elif augment:
+        run_augment.remote(model, limit or 50000)
     else:
         run_all.remote(model, shard_size, limit)

@@ -16,9 +16,12 @@ Spotify track_id ──(ISRC)──> Deezer track ──> preview saved as <trac
 | `embeddings/mert/part-*.parquet` | embed job | `track_id` · `slice` · `vector` (768 × float32) |
 | `embeddings/mert/part-*.ids` | embed job | track ids in that part (marks them done) |
 | `embeddings/clap/…` | embed job (optional) | same, 512-dim |
-| `embeddings/robust/mert.parquet` | `--robust` | `track_id` · `condition` · `vector` |
-| `models/head.pt` | notebook | trained head + input scaling (`mu`, `sigma`) |
-| `models/index.faiss` | notebook | one 128-dim unit vector per catalog song (inner product = cosine) |
+| `embeddings/robust/mert.parquet` | `--robust` | `track_id` · `condition` · `vector` (evaluation only) |
+| `embeddings/augmented/mert/part-*.parquet` | `--augment` | `track_id` · `condition` · `vector` (training head v2) |
+| `models/head.pt` | notebook | trained groove head (v2) + input scaling (`mu`, `sigma`) |
+| `models/style.npy`, `models/style_center.npy` | notebook | style vectors (frozen MERT or CLAP, float16) and their centering vector |
+| `models/blend.json` | notebook | style model and the style/groove weight chosen on validation |
+| `models/index.faiss` | notebook | one 128-dim groove vector per catalog song (inner product = cosine) |
 | `models/catalog.parquet` | notebook | row *i* = index row *i*: name, artist, genre, tempo, Spotify/Deezer links |
 | `results/*.csv` | notebook | metrics, robustness, listening-test sheet + key |
 

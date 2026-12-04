@@ -9,3 +9,4 @@ polars
 pyarrow==17.0.0
 huggingface_hub
 safetensors
+librosa==0.10.2.post1

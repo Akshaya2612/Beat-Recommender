@@ -28,6 +28,6 @@ def test_notebook_end_to_end(tmp_path, monkeypatch):
     nbclient.NotebookClient(nb, timeout=900, kernel_name="python3").execute()
 
     out = tmp_path / "out"
-    for f in ["head.pt", "index.faiss", "catalog.parquet", "results.csv",
-              "robustness.csv", "listening_test.csv", "listening_key.csv"]:
+    for f in ["head.pt", "index.faiss", "style.npy", "style_center.npy", "blend.json", "catalog.parquet",
+              "results.csv", "robustness.csv", "listening_test.csv", "listening_key.csv", "genre_audit.csv"]:
         assert (out / f).exists(), f

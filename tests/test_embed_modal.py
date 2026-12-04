@@ -52,3 +52,12 @@ def test_robustness_output(patched, audio):
     df = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["embeddings/robust/mert.parquet"])))
     assert n == 3 and df.height == 3 * len(encoder.CONDITIONS)
     assert sorted(df["condition"].unique().to_list()) == sorted(encoder.CONDITIONS)
+
+
+def test_augment_shard(patched, audio):
+    patched.store["previews/short.mp3"] = audio["short4.wav"]       # too short: skipped
+    n = em.augment_shard._raw_f_("mert", "a-0000", ["trk0", "trk1", "short", "missing"])
+    df = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["embeddings/augmented/mert/part-a-0000.parquet"])))
+    assert n == 2 and df.height == 2 * len(em.AUG_CONDITIONS)
+    assert sorted(df["condition"].unique().to_list()) == sorted(em.AUG_CONDITIONS)
+    assert patched.store["embeddings/augmented/mert/part-a-0000.ids"].decode().split() == ["trk0", "trk1"]

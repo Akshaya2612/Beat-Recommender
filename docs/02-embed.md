@@ -25,6 +25,7 @@ modal run embed_modal.py --limit 200            # trial on 200 clips: check it w
 modal run --detach embed_modal.py               # everything crawled so far (~1 h for 94k)
 modal run --detach embed_modal.py --model clap  # optional second model
 modal run embed_modal.py --robust               # robustness experiment (~10 min)
+modal run --detach embed_modal.py --augment     # degraded copies for training head v2 (~40 min)
 ```
 
 - **Always use `--detach` for long runs.** Without it, closing Cloud Shell (or its ~20-minute
@@ -48,6 +49,18 @@ same file, so uploads and mic recordings are processed exactly like the catalog:
 768 numbers per slice. **CLAP** (`laion/clap-htsat-unfused`): audio embedding → 512 numbers.
 
 Up to 4 L4 GPUs run in parallel, 2,000 songs per batch (~4–5 min each).
+
+## Degraded copies for training (`--augment`)
+
+```bash
+modal run --detach embed_modal.py --augment      # ~50k random songs x 4 conditions, ~40 min, a few dollars
+```
+
+For a fixed random sample of songs (the same sample on every run, so it is resumable), cuts a
+10-second query at a random point and degrades it four ways (`noise`, `room`, `phone`, `all`).
+Writes `embeddings/augmented/mert/part-*.parquet` (`track_id` · `condition` · `vector`). The
+notebook's head v2 pairs these with clean slices of the same song, and uses validation artists'
+copies for its "mic test". Test artists' copies are never used for training.
 
 ## Robustness experiment (`--robust`)
 

@@ -65,3 +65,17 @@ pq.write_table(pa.table({"track_id": pa.array(r_ids), "condition": pa.array(r_c)
                          "vector": pa.FixedSizeListArray.from_arrays(pa.array(R.ravel()), D)}),
                out / "embeddings" / "robust" / "mert.parquet")
 print("robust rows:", len(r_ids))
+
+# augmented file: degraded copies for ~2,000 songs (training + validation use them)
+(out / "embeddings" / "augmented" / "mert").mkdir(parents=True, exist_ok=True)
+aug_noise = {"noise": 0.9, "room": 1.2, "phone": 1.5, "all": 2.0}
+pick = rng.choice(list(song_vec), 2000, replace=False)
+a_ids, a_c, a_v = [], [], []
+for t in pick:
+    for c, sd in aug_noise.items():
+        a_ids.append(t); a_c.append(c); a_v.append(song_vec[t] + rng.standard_normal(D) * sd)
+A = np.stack(a_v).astype(np.float32)
+pq.write_table(pa.table({"track_id": pa.array(a_ids), "condition": pa.array(a_c),
+                         "vector": pa.FixedSizeListArray.from_arrays(pa.array(A.ravel()), D)}),
+               out / "embeddings" / "augmented" / "mert" / "part-test-0000.parquet")
+print("augmented rows:", len(a_ids))
