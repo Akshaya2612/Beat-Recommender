@@ -41,9 +41,11 @@ conda activate hitradar
 pytest
 ```
 
-## Get the data (embeat)
+## Build the data
 
-The dataset is gated on Hugging Face, so you need an account and access:
+Everything is built locally from the public sources. No processed data is shared through the repository, so each person runs these steps once.
+
+**Step 1: get access to embeat.** The dataset is gated on Hugging Face:
 
 1. Open https://huggingface.co/datasets/GD-Studio/embeat_45m_spotify_tracks, click the access button, and accept the terms (license CC BY-NC 4.0).
 2. Create a read token at https://huggingface.co/settings/tokens.
@@ -52,10 +54,32 @@ The dataset is gated on Hugging Face, so you need an account and access:
    hf auth login
    ```
    Or set the environment variable `HF_TOKEN` to your token.
-4. Download the raw parquet files (about 9.5 GB, stored in `data/raw/embeat/`, only once):
-   ```bash
-   python -m hitradar.data.download
-   ```
+
+**Step 2: download the raw data** (about 12 GB in total, stored in `data/raw/`, only once):
+
+```bash
+python -m hitradar.data.download
+```
+
+This downloads embeat and [genius-lyrics-cleaned](https://huggingface.co/datasets/theelderemo/genius-lyrics-cleaned) (public, MIT).
+
+**Step 3: add lyrics (augmentation).** This matches Genius lyrics to the embeat tracks:
+
+```bash
+python -m hitradar.data.lyrics
+```
+
+It takes about 5 to 10 minutes and writes about 1.6 GB to `data/processed/lyrics.parquet`. That file is local and is not committed.
+
+A track gets lyrics only when its normalized title **and** artist match exactly. Title alone gives false matches, for example two different songs called "Sympathy". On the full table, 2,419,492 of 45,059,660 tracks (5.37%) matched. Lyrics cover about 6% of 2021 tracks, the last year with a useful amount; coverage drops to 2.5% in 2022 and below 1% from 2023 on. Some Genius entries contain only a snippet.
+
+Load them with `load_lyrics()` and join on `track_id`:
+
+```python
+from hitradar.data.load import load_lyrics
+
+lyrics = load_lyrics()   # genius_title, genius_artist, genius_year, genius_tag, lyrics
+```
 
 ## Open the table and choose columns
 
@@ -84,12 +108,12 @@ In VS Code, select the same environment as the notebook kernel (`.venv` for Opti
 
 ```
 configs/data.yaml          data source settings
-notebooks/                 exploration notebooks (start with poc.ipynb)
+notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
 src/hitradar/config.py     config and path helpers
-src/hitradar/data/         download and load
+src/hitradar/data/         download, normalize, lyrics matching, load
 tests/                     pytest tests
 data/                      local data, not versioned
 ```

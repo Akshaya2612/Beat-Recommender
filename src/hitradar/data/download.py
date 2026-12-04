@@ -1,16 +1,22 @@
 """Download raw dataset files from Hugging Face into data/raw/.
 
-Requires a Hugging Face token (env var HF_TOKEN, or `hf auth login`) and
-accepting the dataset terms on its page, because the dataset is gated.
+embeat is gated: accept its terms on the dataset page and log in with
+`hf auth login` (or set HF_TOKEN). genius-lyrics is public.
+
+Usage:
+    python -m hitradar.data.download            # all sources
+    python -m hitradar.data.download genius     # one source
 """
+
+import sys
 
 from huggingface_hub import snapshot_download
 
 from hitradar.config import load_data_config, repo_path
 
 
-def download_embeat() -> None:
-    cfg = load_data_config()["embeat"]
+def download_source(name: str) -> None:
+    cfg = load_data_config()[name]
     local_dir = repo_path(cfg["raw_dir"])
     local_dir.mkdir(parents=True, exist_ok=True)
     snapshot_download(
@@ -19,8 +25,10 @@ def download_embeat() -> None:
         allow_patterns=cfg["allow_patterns"],
         local_dir=local_dir,
     )
-    print(f"Downloaded to {local_dir}")
+    print(f"Downloaded {name} to {local_dir}")
 
 
 if __name__ == "__main__":
-    download_embeat()
+    names = sys.argv[1:] or ["embeat", "genius"]
+    for n in names:
+        download_source(n)

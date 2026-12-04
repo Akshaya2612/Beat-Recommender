@@ -13,7 +13,9 @@ Example:
 
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.dataset as ds
+import pyarrow.parquet as pq
 
 from hitradar.config import load_data_config, repo_path
 
@@ -28,3 +30,15 @@ def load_embeat(data_dir: Path | None = None) -> ds.Dataset:
             f"No parquet files in {data_dir}. Run: python -m hitradar.data.download"
         )
     return ds.dataset([str(p) for p in shards], format="parquet")
+
+
+def load_lyrics(columns: list[str] | None = None) -> pa.Table:
+    """Genius lyrics for the embeat tracks that matched (one row per track_id).
+
+    Pass columns=["track_id"] to get only the ids of tracks that have lyrics.
+    Join to the track table on track_id.
+    """
+    path = repo_path(load_data_config()["genius"]["output"])
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found. Run: python -m hitradar.data.lyrics")
+    return pq.read_table(path, columns=columns)
