@@ -7,6 +7,20 @@ Run it after the crawl has written `manifest.parquet` and the embedding jobs hav
 full v2 training, also run `modal run --detach embed_modal.py --augment` first (without it, head v2
 trains without degraded pairs and the validation mic test is skipped).
 
+## Run on Kaggle (free GPU when Colab's is used up)
+
+1. kaggle.com → Settings: verify your phone (needed for GPU and internet) and **Link your GitHub
+   account** (needed to open notebooks from a private repo).
+2. Open with the **Open in Kaggle** badge at the top of the notebook on GitHub (or Create → New
+   Notebook → File → Import Notebook → GitHub).
+3. Right panel → Session options: **Accelerator** = GPU T4 ×2 (or P100), **Internet** = On.
+4. Add-ons → **Secrets** → add `AZURE_CONN` and `HF_TOKEN` and tick both for this notebook.
+5. Run All. The first cell prints `running on: kaggle`.
+
+The same notebook runs in Colab, Kaggle or locally: it reads secrets from Colab Secrets, Kaggle
+Secrets, environment variables, or asks for them. No platform-specific branches are needed.
+On CPU it also works (~45–60 min instead of ~25).
+
 ## Run in Colab
 
 1. Open with the badge at the top of the notebook on GitHub, or File → Upload notebook.
