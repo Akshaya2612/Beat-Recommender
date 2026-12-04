@@ -15,3 +15,14 @@ genius:
     - "data/*.parquet"
   raw_dir: data/raw/genius
   output: data/processed/lyrics.parquet
+
+gigamidi:
+  # CC BY-NC 4.0, non-commercial. Cite: Lee et al., TISMIR 2025 (see README).
+  # Spotify IDs are only in the metadata CSV: the parquet files have that column empty.
+  repo_id: Metacreation/GigaMIDI
+  repo_type: dataset
+  allow_patterns:
+    - "Final-Metadata-Extended-GigaMIDI-Dataset-updated.csv"
+    - "v2.0.0/*.parquet"
+  raw_dir: data/raw/gigamidi
+  output: data/processed/midi_matches.parquet
