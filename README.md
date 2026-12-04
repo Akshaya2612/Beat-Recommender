@@ -49,13 +49,14 @@ Work through these parts in order. Everything is built locally from public sourc
 
 Finish one of the setup options above (Option A or Option B) before continuing.
 
-### 2. Hugging Face access for embeat (required first)
+### 2. Hugging Face access (required first)
 
-embeat is gated, so nothing can be downloaded until this is done:
+embeat and GigaMIDI are gated, so nothing can be downloaded until this is done:
 
 1. Open https://huggingface.co/datasets/GD-Studio/embeat_45m_spotify_tracks, click the access button, and accept the terms (license CC BY-NC 4.0).
-2. Create a read token at https://huggingface.co/settings/tokens.
-3. With your environment active, log in with `hf auth login`, or set the environment variable `HF_TOKEN` to your token.
+2. Open https://huggingface.co/datasets/Metacreation/GigaMIDI and accept its terms too (license CC BY-NC 4.0).
+3. Create a read token at https://huggingface.co/settings/tokens.
+4. With your environment active, log in with `hf auth login`, or set the environment variable `HF_TOKEN` to your token.
 
 ### 3. Build the data: choose one option
 
@@ -65,17 +66,18 @@ embeat is gated, so nothing can be downloaded until this is done:
 python -m hitradar.pipeline
 ```
 
-This runs the tests, downloads embeat and Genius, and builds the lyrics table. Each step is safe to re-run. Use `--skip-tests` to skip the tests, or `--force` to rebuild the lyrics. The first run takes a while: about 12 GB of downloads, then 5 to 10 minutes for the lyrics build.
+This runs the tests, downloads embeat, Genius and GigaMIDI, and builds the lyrics and MIDI links. Each step is safe to re-run. Use `--skip-tests` to skip the tests, or `--force` to rebuild the lyrics and MIDI links. The first run takes a while: about 21 GB of downloads, then 5 to 10 minutes for the lyrics build.
 
 **Option 2: step by step.** Run these in order, with the environment active:
 
 ```bash
-python -m hitradar.data.download      # embeat and Genius raw files, about 12 GB, once
+python -m hitradar.data.download      # embeat, Genius and GigaMIDI raw files, about 21 GB, once
 python -m hitradar.data.lyrics        # matches lyrics to tracks, 5 to 10 minutes
+python -m hitradar.data.midi          # links MIDI files to tracks, about a minute
 pytest                                # optional check; the tests should pass
 ```
 
-The lyrics step writes `data/processed/lyrics.parquet` (about 1.6 GB). That file is local and is not committed. Notebooks that use lyrics, such as `notebooks/poc_2021_lyrics.ipynb`, need it, and `load_lyrics()` raises an error if it is missing.
+The lyrics step writes `data/processed/lyrics.parquet` (about 1.6 GB), and the MIDI step writes `data/processed/midi_matches.parquet`. Both files are local and are not committed. Notebooks that use them, such as `notebooks/poc_2021_lyrics.ipynb` and `notebooks/poc_midi.ipynb`, need them, and `load_lyrics()` or `load_midi_matches()` raise an error if they are missing.
 
 Then open the notebooks with `jupyter lab`.
 
@@ -112,16 +114,41 @@ Jupyter and the notebook kernel (`ipykernel`) are installed by the `dev` extra, 
 
 In VS Code, select the same environment as the notebook kernel (`.venv` for Option A, `hitradar` for Option B).
 
+## MIDI for matched tracks (GigaMIDI)
+
+Some embeat tracks have a MIDI file in [GigaMIDI](https://huggingface.co/datasets/Metacreation/GigaMIDI). The link comes from the Spotify IDs in GigaMIDI's metadata, and each link gets a confidence level:
+
+- **`title+artist`**: the MIDI title and artist match the track. Higher confidence.
+- **`id only`**: only the Spotify ID matches. These are often covers, karaoke versions, other performances of the same piece, and sometimes the wrong recording.
+
+In a 25-pair manual sample, most links pointed to the same piece or song, but a few pointed to a different artist or a karaoke version. Of the 13,010 tracks with a link, 3,190 (25%) are `title+artist` and 9,820 are `id only`. Treat `id only` links as weak.
+
+**Attribution and license.** GigaMIDI is CC BY-NC 4.0, for non-commercial research and education only. Cite it as:
+
+> Lee, K. J. M., Ens, J., Adkins, S., Sarmento, P., Barthet, M., & Pasquier, P. (2025). *The GigaMIDI Dataset with Features for Expressive Music Performance Detection.* Transactions of the International Society for Music Information Retrieval (TISMIR), 8(1), 1–19. https://transactions.ismir.net/articles/10.5334/tismir.203
+
+Load the links and render a MIDI file:
+
+```python
+from hitradar.data.load import load_midi_matches
+from hitradar.data.midi import find_midi_bytes
+
+links = load_midi_matches()   # track_id, track_name, artist_name, md5, midi_title, midi_artist, midi_score, match_level
+data = find_midi_bytes(links["md5"][0].as_py())   # raw MIDI bytes
+```
+
+`notebooks/poc_midi.ipynb` renders the full MIDI file of the most popular high-confidence links to WAV with `pretty_midi`. In a sample of 30 high-confidence links, the median MIDI length was 3.6 minutes, but some files are only fragments (for example, about 1 minute). The MIDI is not verified against the original recording, and the synthesized sound is simple. It is good for checking that the match is right, not for judging the music.
+
 ## Project layout
 
 ```
 configs/data.yaml          data source settings
-notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb)
+notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb, poc_midi.ipynb)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
 src/hitradar/config.py     config and path helpers
-src/hitradar/data/         download, normalize, lyrics matching, load
+src/hitradar/data/         download, normalize, lyrics and MIDI matching, load
 tests/                     pytest tests
 data/                      local data, not versioned
 ```

@@ -16,6 +16,7 @@ import sys
 from hitradar.config import REPO_ROOT, load_data_config, repo_path
 from hitradar.data.download import download_source
 from hitradar.data.lyrics import build_lyrics
+from hitradar.data.midi import build_midi_matches
 
 EMBEAT_HINT = (
     "embeat is gated. Accept its terms at "
@@ -39,7 +40,7 @@ def main(argv=None) -> None:
     if not args.skip_tests:
         run_tests()
 
-    for name in ("embeat", "genius"):
+    for name in ("embeat", "genius", "gigamidi"):
         print(f"== Downloading {name}")
         try:
             download_source(name)
@@ -53,6 +54,13 @@ def main(argv=None) -> None:
         print(f"{out} already exists; skipping (use --force to rebuild).")
     else:
         build_lyrics()
+
+    midi_out = repo_path(load_data_config()["gigamidi"]["output"])
+    print("== Linking GigaMIDI MIDI files")
+    if midi_out.exists() and not args.force:
+        print(f"{midi_out} already exists; skipping (use --force to rebuild).")
+    else:
+        build_midi_matches()
 
     print("Done. Start Jupyter with `jupyter lab` and open notebooks/.")
 
