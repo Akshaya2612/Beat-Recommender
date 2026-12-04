@@ -139,6 +139,22 @@ data = find_midi_bytes(links["md5"][0].as_py())   # raw MIDI bytes
 
 `notebooks/poc_midi.ipynb` renders the full MIDI file of the most popular high-confidence links to WAV with `pretty_midi`. In a sample of 30 high-confidence links, the median MIDI length was 3.6 minutes, but some files are only fragments (for example, about 1 minute). The MIDI is not verified against the original recording, and the synthesized sound is simple. It is good for checking that the match is right, not for judging the music.
 
+## MIDI via the Million Song Dataset (MSD)
+
+A third MIDI source links embeat tracks to the [Lakh MIDI Dataset](https://colinraffel.com/projects/lmd/) through the [Million Song Dataset](http://millionsongdataset.com/). Two fuzzy hops:
+
+1. embeat track to MSD song: exact match on normalized title and artist (the same rule as lyrics).
+2. MSD song to a LMD-matched MIDI file: LMD's own match score; the best file per song is kept.
+
+A check of 200 random links put the link quality at about 95%, and most errors came from versions or songs with the same title. These links are a lower-confidence source than GigaMIDI.
+
+```bash
+python -m hitradar.data.msd download   # about 2.2 GB: MSD metadata, match scores, LMD archive
+python -m hitradar.data.msd            # builds data/processed/msd_matches.parquet (several minutes)
+```
+
+Or run `python -m hitradar.pipeline`, which does both. The result has 114,064 tracks, one row each. Load it with `load_msd_matches()`.
+
 ## Subsets: lyrics, MIDI, both, or neither
 
 `hitradar.data.subsets` splits the embeat tracks by which extra data they have. Nothing is copied: `load_subset()` returns a lazy scanner over the embeat rows.
@@ -156,17 +172,19 @@ Subsets: `all`, `lyrics`, `midi`, `both`, `lyrics_only`, `midi_only`, `neither`.
 |---|---:|---:|
 | all | 45,059,660 | 100.00% |
 | lyrics (any MIDI) | 2,419,492 | 5.37% |
-| midi (any lyrics) | 13,010 | 0.03% |
-| both | 3,329 | 0.01% |
-| lyrics_only | 2,416,163 | 5.36% |
-| midi_only | 9,681 | 0.02% |
-| neither | 42,630,487 | 94.61% |
+| midi (any lyrics, GigaMIDI or MSD) | 126,055 | 0.28% |
+| both | 74,737 | 0.17% |
+| lyrics_only | 2,344,755 | 5.20% |
+| midi_only | 51,318 | 0.11% |
+| neither | 42,588,850 | 94.52% |
+
+The `midi` subsets now include MSD links (see below). The MSD links overlap lyrics a lot, because both use the same title and artist key, so popular songs with lyrics also tend to match MSD.
 
 ## Project layout
 
 ```
 configs/data.yaml          data source settings
-notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb, poc_midi.ipynb)
+notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb, poc_midi.ipynb, poc_subsets.ipynb)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
