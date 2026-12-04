@@ -44,9 +44,9 @@ def load_lyrics(columns: list[str] | None = None) -> pa.Table:
     return pq.read_table(path, columns=columns)
 
 
-def load_midi_matches() -> pa.Table:
+def load_midi_matches(columns: list[str] | None = None) -> pa.Table:
     """Best GigaMIDI link per embeat track (see hitradar.data.midi for match levels)."""
     path = repo_path(load_data_config()["gigamidi"]["output"])
     if not path.exists():
         raise FileNotFoundError(f"{path} not found. Run: python -m hitradar.data.midi")
-    return pq.read_table(path)
+    return pq.read_table(path, columns=columns)

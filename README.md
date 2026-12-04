@@ -139,6 +139,29 @@ data = find_midi_bytes(links["md5"][0].as_py())   # raw MIDI bytes
 
 `notebooks/poc_midi.ipynb` renders the full MIDI file of the most popular high-confidence links to WAV with `pretty_midi`. In a sample of 30 high-confidence links, the median MIDI length was 3.6 minutes, but some files are only fragments (for example, about 1 minute). The MIDI is not verified against the original recording, and the synthesized sound is simple. It is good for checking that the match is right, not for judging the music.
 
+## Subsets: lyrics, MIDI, both, or neither
+
+`hitradar.data.subsets` splits the embeat tracks by which extra data they have. Nothing is copied: `load_subset()` returns a lazy scanner over the embeat rows.
+
+```python
+from hitradar.data.subsets import coverage, load_subset
+
+print(coverage())                              # row count per subset
+table = load_subset("both", columns=["track_id", "track_name"]).to_table()
+```
+
+Subsets: `all`, `lyrics`, `midi`, `both`, `lyrics_only`, `midi_only`, `neither`. Run `python -m hitradar.data.subsets` to print the counts.
+
+| Subset | Rows | Share |
+|---|---:|---:|
+| all | 45,059,660 | 100.00% |
+| lyrics (any MIDI) | 2,419,492 | 5.37% |
+| midi (any lyrics) | 13,010 | 0.03% |
+| both | 3,329 | 0.01% |
+| lyrics_only | 2,416,163 | 5.36% |
+| midi_only | 9,681 | 0.02% |
+| neither | 42,630,487 | 94.61% |
+
 ## Project layout
 
 ```
