@@ -1,0 +1,5 @@
+# installed inside the container by run.sh
+polars
+httpx
+azure-storage-blob
+huggingface_hub

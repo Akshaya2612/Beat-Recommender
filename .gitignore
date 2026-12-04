@@ -1,0 +1,29 @@
+# secrets: never commit connection strings, keys or tokens
+.env
+*.env
+*.pem
+.modal.toml
+
+# data and run artifacts (they live in Azure storage, not in git)
+data/
+out/
+embeat_raw/
+*.parquet
+*.mp3
+*.faiss
+*.pt
+*.db
+*.db-*
+*.log
+logs/
+
+# python / jupyter
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS
+.DS_Store

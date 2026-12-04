@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Upload the crawler to the file share and start it as a container job.
+#   CONTACT=you@uw.edu bash crawler/azure/deploy.sh
+# Optional: N_TRACKS (100000), MIN_YEAR (2021), API_RATE (8, keep <= 10)
+set -euo pipefail
+source "$(dirname "$0")/config.sh"
+: "${CONTACT:?set CONTACT to your email, e.g. CONTACT=you@uw.edu bash crawler/azure/deploy.sh}"
+
+KEY=$(storage_key)
+CONN=$(storage_conn)
+read -r -s -p "Hugging Face token (account must have accepted the Embeat dataset terms): " HF_TOKEN; echo
+
+echo "Uploading crawler code to file share '$SHARE'..."
+upload_crawler_code "$KEY"
+
+echo "Starting container job '$ACI_NAME'..."
+az container create -g "$RG" -n "$ACI_NAME" -l "$LOC" \
+  --image "$IMAGE" --os-type Linux --cpu 1 --memory 4 \
+  --restart-policy OnFailure \
+  --azure-file-volume-account-name "$SA" --azure-file-volume-account-key "$KEY" \
+  --azure-file-volume-share-name "$SHARE" --azure-file-volume-mount-path /mnt/work \
+  --secure-environment-variables AZURE_STORAGE_CONNECTION_STRING="$CONN" HF_TOKEN="$HF_TOKEN" \
+  --environment-variables AZURE_CONTAINER="$BLOB_CONTAINER" CONTACT="$CONTACT" \
+      N_TRACKS="${N_TRACKS:-100000}" MIN_YEAR="${MIN_YEAR:-2021}" API_RATE="${API_RATE:-8}" \
+  --command-line "bash /mnt/work/run.sh" -o none
+
+echo "Started. Check progress with: bash crawler/azure/status.sh"

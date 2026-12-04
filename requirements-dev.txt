@@ -1,0 +1,19 @@
+# for running the test suite locally:  pip install -r requirements-dev.txt && pytest
+pytest
+numpy
+scipy
+polars
+pyarrow
+httpx
+azure-storage-blob
+modal
+nbformat
+nbclient
+ipykernel
+pandas
+matplotlib
+statsmodels
+scikit-learn
+faiss-cpu
+torch
+# the audio tests also need the ffmpeg binary on PATH
