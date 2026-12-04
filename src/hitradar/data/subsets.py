@@ -3,7 +3,7 @@
 Subsets (each is a set of embeat rows):
     all         every embeat track
     lyrics      has lyrics (with or without MIDI)
-    midi        has MIDI (with or without lyrics)
+    midi        has MIDI from GigaMIDI or MSD (with or without lyrics)
     both        has lyrics and MIDI
     lyrics_only has lyrics, no MIDI
     midi_only   has MIDI, no lyrics
@@ -25,7 +25,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
 
-from hitradar.data.load import load_embeat, load_lyrics, load_midi_matches
+from hitradar.data.load import load_embeat, load_lyrics, load_midi_track_ids
 
 SUBSETS = ("all", "lyrics", "midi", "both", "lyrics_only", "midi_only", "neither")
 
@@ -53,7 +53,7 @@ def _ids(lyric_ids, midi_ids):
     if lyric_ids is None:
         lyric_ids = _id_set(load_lyrics(columns=["track_id"]))
     if midi_ids is None:
-        midi_ids = _id_set(load_midi_matches(columns=["track_id"]))
+        midi_ids = load_midi_track_ids()
     return lyric_ids, midi_ids
 
 

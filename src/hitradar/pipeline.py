@@ -17,6 +17,7 @@ from hitradar.config import REPO_ROOT, load_data_config, repo_path
 from hitradar.data.download import download_source
 from hitradar.data.lyrics import build_lyrics
 from hitradar.data.midi import build_midi_matches
+from hitradar.data.msd import build_msd_matches, download_msd
 
 EMBEAT_HINT = (
     "embeat is gated. Accept its terms at "
@@ -61,6 +62,19 @@ def main(argv=None) -> None:
         print(f"{midi_out} already exists; skipping (use --force to rebuild).")
     else:
         build_midi_matches()
+
+    print("== Downloading MSD and LMD files (about 2.2 GB)")
+    try:
+        download_msd()
+    except Exception as e:
+        raise SystemExit(f"Download of MSD/LMD failed: {e}")
+
+    msd_out = repo_path(load_data_config()["msd"]["output"])
+    print("== Linking MSD MIDI files")
+    if msd_out.exists() and not args.force:
+        print(f"{msd_out} already exists; skipping (use --force to rebuild).")
+    else:
+        build_msd_matches()
 
     print("Done. Start Jupyter with `jupyter lab` and open notebooks/.")
 

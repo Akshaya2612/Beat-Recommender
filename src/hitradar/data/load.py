@@ -14,6 +14,7 @@ Example:
 from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 
@@ -50,3 +51,18 @@ def load_midi_matches(columns: list[str] | None = None) -> pa.Table:
     if not path.exists():
         raise FileNotFoundError(f"{path} not found. Run: python -m hitradar.data.midi")
     return pq.read_table(path, columns=columns)
+
+
+def load_msd_matches(columns: list[str] | None = None) -> pa.Table:
+    """MIDI via the Million Song Dataset, best link per embeat track (see hitradar.data.msd)."""
+    path = repo_path(load_data_config()["msd"]["output"])
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found. Run: python -m hitradar.data.msd")
+    return pq.read_table(path, columns=columns)
+
+
+def load_midi_track_ids() -> pa.Array:
+    """track_ids that have a MIDI link from any source (GigaMIDI or MSD), without duplicates."""
+    gigamidi = load_midi_matches(columns=["track_id"])["track_id"].combine_chunks()
+    msd = load_msd_matches(columns=["track_id"])["track_id"].combine_chunks()
+    return pc.unique(pa.concat_arrays([gigamidi, msd]))
