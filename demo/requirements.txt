@@ -10,3 +10,4 @@ pyarrow==17.0.0
 huggingface_hub
 safetensors
 librosa==0.10.2.post1
+fastapi==0.115.14   # newer FastAPI releases crash on startup with Gradio 5
