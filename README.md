@@ -43,33 +43,41 @@ pytest
 
 ## Build the data
 
-Everything is built locally from the public sources. No processed data is shared through the repository, so each person runs these steps once.
+Work through these parts in order. Everything is built locally from public sources. No processed data is shared through the repository, so each person does this once.
 
-**Step 1: get access to embeat.** The dataset is gated on Hugging Face:
+### 1. Environment
+
+Finish one of the setup options above (Option A or Option B) before continuing.
+
+### 2. Hugging Face access for embeat (required first)
+
+embeat is gated, so nothing can be downloaded until this is done:
 
 1. Open https://huggingface.co/datasets/GD-Studio/embeat_45m_spotify_tracks, click the access button, and accept the terms (license CC BY-NC 4.0).
 2. Create a read token at https://huggingface.co/settings/tokens.
-3. With your environment active, log in:
-   ```bash
-   hf auth login
-   ```
-   Or set the environment variable `HF_TOKEN` to your token.
+3. With your environment active, log in with `hf auth login`, or set the environment variable `HF_TOKEN` to your token.
 
-**Step 2: download the raw data** (about 12 GB in total, stored in `data/raw/`, only once):
+### 3. Build the data: choose one option
+
+**Option 1: one command (runs everything).** With the environment active:
 
 ```bash
-python -m hitradar.data.download
+python -m hitradar.pipeline
 ```
 
-This downloads embeat and [genius-lyrics-cleaned](https://huggingface.co/datasets/theelderemo/genius-lyrics-cleaned) (public, MIT).
+This runs the tests, downloads embeat and Genius, and builds the lyrics table. Each step is safe to re-run. Use `--skip-tests` to skip the tests, or `--force` to rebuild the lyrics. The first run takes a while: about 12 GB of downloads, then 5 to 10 minutes for the lyrics build.
 
-**Step 3: add lyrics (augmentation).** This matches Genius lyrics to the embeat tracks:
+**Option 2: step by step.** Run these in order, with the environment active:
 
 ```bash
-python -m hitradar.data.lyrics
+python -m hitradar.data.download      # embeat and Genius raw files, about 12 GB, once
+python -m hitradar.data.lyrics        # matches lyrics to tracks, 5 to 10 minutes
+pytest                                # optional check; the tests should pass
 ```
 
-It takes about 5 to 10 minutes and writes about 1.6 GB to `data/processed/lyrics.parquet`. That file is local and is not committed.
+The lyrics step writes `data/processed/lyrics.parquet` (about 1.6 GB). That file is local and is not committed. Notebooks that use lyrics, such as `notebooks/poc_2021_lyrics.ipynb`, need it, and `load_lyrics()` raises an error if it is missing.
+
+Then open the notebooks with `jupyter lab`.
 
 A track gets lyrics only when its normalized title **and** artist match exactly. Title alone gives false matches, for example two different songs called "Sympathy". On the full table, 2,419,492 of 45,059,660 tracks (5.37%) matched. Lyrics cover about 6% of 2021 tracks, the last year with a useful amount; coverage drops to 2.5% in 2022 and below 1% from 2023 on. Some Genius entries contain only a snippet.
 
