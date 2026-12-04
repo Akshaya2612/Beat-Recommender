@@ -26,3 +26,14 @@ gigamidi:
     - "v2.0.0/*.parquet"
   raw_dir: data/raw/gigamidi
   output: data/processed/midi_matches.parquet
+
+msd:
+  # Million Song Dataset metadata, and Lakh MIDI Dataset (LMD) matches to it.
+  # LMD is CC BY 4.0. Check the MSD terms before publishing results.
+  # match_scores.json maps MSD track id -> {MIDI md5: score}; the tar holds the matched MIDI files.
+  files:
+    track_metadata.db: http://millionsongdataset.com/sites/default/files/AdditionalFiles/track_metadata.db
+    match_scores.json: http://hog.ee.columbia.edu/craffel/lmd/match_scores.json
+    lmd_matched.tar.gz: http://hog.ee.columbia.edu/craffel/lmd/lmd_matched.tar.gz
+  raw_dir: data/raw/msd
+  output: data/processed/msd_matches.parquet
