@@ -1,10 +1,10 @@
 """Download raw dataset files from Hugging Face into data/raw/.
 
-embeat is gated: accept its terms on the dataset page and log in with
+embeat and GigaMIDI are gated: accept their terms on the dataset pages and log in with
 `hf auth login` (or set HF_TOKEN). genius-lyrics is public.
 
 Usage:
-    python -m hitradar.data.download            # all sources
+    python -m hitradar.data.download            # all sources (embeat, genius, gigamidi)
     python -m hitradar.data.download genius     # one source
 """
 
@@ -29,6 +29,6 @@ def download_source(name: str) -> None:
 
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or ["embeat", "genius"]
+    names = sys.argv[1:] or ["embeat", "genius", "gigamidi"]
     for n in names:
         download_source(n)
