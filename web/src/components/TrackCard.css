@@ -1,0 +1,191 @@
+.track-card {
+  display: grid;
+  grid-template-columns: 28px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-carbon);
+  box-shadow: var(--inset-border);
+  transition: background-color 0.2s;
+}
+
+.track-card:hover,
+.track-card--current {
+  background: var(--color-obsidian);
+}
+
+.track-card__rank {
+  color: var(--color-ash);
+  font-size: 12px;
+}
+
+.track-card__play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  color: var(--color-paper);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+
+.track-card__play:hover {
+  background: rgb(255 255 255 / 14%);
+  transform: scale(1.05);
+}
+
+.track-card__play--on {
+  background: var(--color-paper);
+  color: var(--color-void);
+}
+
+.track-card__play--on:hover {
+  background: var(--color-bone);
+}
+
+/* While playing, show the equalizer; show the pause glyph when hovering to hint at the action. */
+.track-card__pause {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.track-card__play--on:hover .track-card__pause {
+  opacity: 1;
+}
+
+.track-card__play--on:hover .equalizer {
+  opacity: 0;
+}
+
+.track-card__info {
+  min-width: 0;
+}
+
+.track-card__title {
+  overflow: hidden;
+  color: var(--color-paper);
+  font-size: 16px;
+  font-weight: 510;
+  letter-spacing: -0.011em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-card__artist {
+  overflow: hidden;
+  color: var(--color-fog);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.track-card__side {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+}
+
+.track-card__match {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-card__score {
+  color: var(--color-mist);
+  font-size: 12px;
+}
+
+.track-card__bar {
+  width: 72px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-graphite);
+}
+
+.track-card__bar-fill {
+  height: 100%;
+  background: var(--color-mist);
+  transform-origin: left;
+}
+
+.track-card__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.equalizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+  transition: opacity 0.15s;
+}
+
+.equalizer i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentcolor;
+  transform-origin: bottom;
+  animation: equalize 0.9s ease-in-out infinite;
+}
+
+.equalizer i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.equalizer i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes equalize {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@media (max-width: 720px) {
+  .track-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .track-card__rank {
+    display: none;
+  }
+
+  .track-card__side {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-items: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .equalizer i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}

@@ -1,0 +1,37 @@
+.results {
+  display: grid;
+  gap: 24px;
+}
+
+.results__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.results__title {
+  color: var(--color-paper);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.33;
+}
+
+.results__meta {
+  color: var(--color-fog);
+  font-size: 14px;
+}
+
+.results__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results__footnote {
+  color: var(--color-ash);
+  font-size: 12px;
+}

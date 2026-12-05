@@ -1,0 +1,23 @@
+.status-line {
+  text-align: center;
+  min-height: 56px;
+}
+
+.status-line__headline {
+  color: var(--color-paper);
+  font-size: 20px;
+  font-weight: 510;
+  letter-spacing: -0.012em;
+  line-height: 1.33;
+}
+
+.status-line__headline span {
+  display: inline-block;
+}
+
+.status-line__detail {
+  margin-top: 4px;
+  color: var(--color-fog);
+  font-size: 15px;
+  letter-spacing: -0.011em;
+}
