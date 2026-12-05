@@ -11,7 +11,7 @@
   --color-bone: #e5e5e6;
   --color-paper: #ffffff;
 
-  /* Accents: acid lime is reserved for the single primary action in a view */
+  /* Accents. The ring and the primary actions cycle teal, iris and lavender; lime is kept for reference. */
   --color-acid-lime: #e4f222;
   --color-pulse-green: #27a644;
   --color-coral-red: #eb5757;

@@ -98,9 +98,14 @@ a {
   opacity: 0.5;
 }
 
+/* Primary actions drift through the same three colors as the ring. The text flips between dark
+   and white so it stays readable on each of them. */
 .btn--primary {
-  background: var(--color-acid-lime);
+  background-color: var(--color-signal-teal);
   color: var(--color-void);
+  animation:
+    accent-bg 9s ease-in-out infinite,
+    accent-text 9s step-end infinite;
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -147,7 +152,37 @@ a {
   color: var(--color-pulse-green);
 }
 
+@keyframes accent-bg {
+  0%,
+  100% {
+    background-color: var(--color-signal-teal);
+  }
+  /* Slightly deepened so white text keeps at least 4.5:1 on them. */
+  40% {
+    background-color: color-mix(in srgb, var(--color-iris-violet) 90%, #000);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--color-lavender) 84%, #000);
+  }
+}
+
+/* Used with step-end: the text flips at once, so it never passes through a muddy grey. */
+@keyframes accent-text {
+  0%,
+  82%,
+  100% {
+    color: var(--color-void);
+  }
+  30% {
+    color: var(--color-paper);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .btn--primary {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {
