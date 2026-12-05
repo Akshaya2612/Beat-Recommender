@@ -58,7 +58,7 @@
 
 .landing__cue {
   position: absolute;
-  bottom: 20px;
+  bottom: clamp(56px, 12dvh, 120px);
   left: 50%;
   translate: -50% 0;
   color: var(--color-ash);

@@ -3,10 +3,9 @@
   max-width: var(--page-width);
   margin: 0 auto;
   display: grid;
-  align-content: start;
+  align-content: center; /* centered in the screen once scrolled into view */
   min-height: 100dvh;
-  /* Starts about a sixth of the way down, so it reads high on tall screens too. */
-  padding: clamp(72px, 16dvh, 168px) 24px 64px;
+  padding: 64px 24px;
 }
 
 .about__title {

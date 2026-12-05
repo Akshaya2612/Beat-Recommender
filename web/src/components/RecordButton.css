@@ -1,9 +1,7 @@
 .record-button {
-  --swirl: 7s;
-  --ripple: 3.2s;
+  --swirl: 6s;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: grid;
   place-items: center;
   width: 25%;
@@ -16,57 +14,47 @@
 }
 
 /*
- * A drop of colored water: a deep base, blobs of teal, iris and lavender swirling inside,
- * a glossy highlight, a slow wobble of the outline, and rings that spread out like ripples.
- * The icon stays white the whole time.
+ * Aurora: no hard edge, no gloss. Two layers of soft, stretched ribbons of teal, iris and
+ * lavender drift and fade at different speeds behind a white icon.
  */
 .record-button--primary,
 .record-button--recording {
   color: var(--color-paper);
-  background: color-mix(in srgb, var(--color-iris-violet) 72%, #000);
-  box-shadow:
-    0 0 0 0 rgb(99 102 241 / 50%),
-    0 0 0 0 rgb(2 184 204 / 35%),
-    inset 0 5px 10px rgb(255 255 255 / 28%),
-    inset 0 -8px 16px rgb(8 9 10 / 35%);
-  animation:
-    ripple var(--ripple) ease-out infinite,
-    wobble 7s ease-in-out infinite;
+  background: radial-gradient(closest-side, rgb(8 9 10 / 55%), transparent);
 }
 
 .record-button--primary::before,
-.record-button--recording::before {
-  content: '';
-  position: absolute;
-  inset: -35%;
-  z-index: -1;
-  background:
-    radial-gradient(closest-side at 28% 30%, rgb(2 184 204 / 60%), transparent),
-    radial-gradient(closest-side at 72% 38%, rgb(139 92 246 / 95%), transparent),
-    radial-gradient(closest-side at 50% 78%, rgb(2 184 204 / 45%), transparent),
-    radial-gradient(closest-side at 62% 62%, rgb(99 102 241 / 90%), transparent);
-  filter: blur(8px);
-  animation: swirl var(--swirl) linear infinite;
-}
-
+.record-button--recording::before,
 .record-button--primary::after,
 .record-button--recording::after {
   content: '';
   position: absolute;
-  top: 9%;
-  left: 14%;
+  inset: -45%;
   z-index: -1;
-  width: 46%;
-  height: 28%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 45%), transparent);
-  rotate: -25deg;
+  filter: blur(9px);
+  mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  mix-blend-mode: screen;
 }
 
-/* While recording the same drop moves faster and ripples more often. */
+.record-button--primary::before,
+.record-button--recording::before {
+  background:
+    radial-gradient(ellipse 70% 22% at 50% 38%, rgb(2 184 204 / 90%), transparent),
+    radial-gradient(ellipse 60% 20% at 45% 62%, rgb(139 92 246 / 85%), transparent);
+  animation: drift var(--swirl) ease-in-out infinite alternate;
+}
+
+.record-button--primary::after,
+.record-button--recording::after {
+  background:
+    radial-gradient(ellipse 65% 20% at 55% 48%, rgb(99 102 241 / 90%), transparent),
+    radial-gradient(ellipse 50% 18% at 50% 72%, rgb(2 184 204 / 70%), transparent);
+  animation: drift calc(var(--swirl) * 1.4) ease-in-out infinite alternate-reverse;
+}
+
+/* While recording the aurora moves faster. */
 .record-button--recording {
-  --swirl: 2.6s;
-  --ripple: 1.5s;
+  --swirl: 2.4s;
 }
 
 .record-button--quiet {
@@ -79,53 +67,23 @@
   opacity: 0.45;
 }
 
-@keyframes swirl {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes wobble {
-  0%,
-  100% {
-    border-radius: 50%;
-  }
-  25% {
-    border-radius: 52% 48% 47% 53% / 49% 54% 46% 51%;
+@keyframes drift {
+  0% {
+    transform: rotate(-18deg) translate(-4%, 3%) scale(1);
   }
   50% {
-    border-radius: 47% 53% 54% 46% / 53% 47% 53% 47%;
-  }
-  75% {
-    border-radius: 51% 49% 46% 54% / 47% 52% 48% 53%;
-  }
-}
-
-@keyframes ripple {
-  0% {
-    box-shadow:
-      0 0 0 0 rgb(99 102 241 / 50%),
-      0 0 0 0 rgb(2 184 204 / 35%),
-      inset 0 5px 10px rgb(255 255 255 / 28%),
-      inset 0 -8px 16px rgb(8 9 10 / 35%);
+    transform: rotate(8deg) translate(3%, -4%) scale(1.12);
   }
   100% {
-    box-shadow:
-      0 0 0 22px rgb(99 102 241 / 0%),
-      0 0 0 44px rgb(2 184 204 / 0%),
-      inset 0 5px 10px rgb(255 255 255 / 28%),
-      inset 0 -8px 16px rgb(8 9 10 / 35%);
+    transform: rotate(24deg) translate(5%, 2%) scale(0.94);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .record-button--primary,
-  .record-button--recording {
-    animation: none;
-  }
-
   .record-button--primary::before,
-  .record-button--recording::before {
+  .record-button--recording::before,
+  .record-button--primary::after,
+  .record-button--recording::after {
     animation: none;
   }
 }
