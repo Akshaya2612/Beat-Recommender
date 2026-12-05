@@ -2,3 +2,6 @@ node_modules
 dist
 .env
 .env.local
+
+# The repo-wide Python ignore for lib/ would hide src/lib
+!/src/lib/
