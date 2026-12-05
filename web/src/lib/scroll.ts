@@ -1,5 +1,3 @@
-const HEADER_OFFSET = 56;
-
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
@@ -11,10 +9,7 @@ export function scrollToId(id: string, duration = 900): void {
   if (!target) return;
   // Never aim past the bottom of the page, or the scroll would stop abruptly at full speed.
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  const to = Math.min(
-    target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET,
-    maxScroll,
-  );
+  const to = Math.min(target.getBoundingClientRect().top + window.scrollY, maxScroll);
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     window.scrollTo({ top: to, behavior: 'instant' });
