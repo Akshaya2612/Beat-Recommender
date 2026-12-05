@@ -34,6 +34,22 @@ from hitradar.data.lyrics import match_key
 MATCH_LEVEL = "msd title+artist"
 
 
+def _progress(name: str):
+    """urlretrieve reporthook: prints a percentage every 5%, or MB when the size is unknown."""
+    last = [-5]
+
+    def hook(blocks: int, block_size: int, total: int) -> None:
+        done = blocks * block_size
+        if total <= 0:
+            print(f"\r  {name}: {done / 1e6:,.0f} MB", end="", flush=True)
+            return
+        pct = min(100, done * 100 // total)
+        if pct >= last[0] + 5 or pct == 100:
+            last[0] = pct
+            print(f"\r  {name}: {pct}% of {total / 1e6:,.0f} MB", end="", flush=True)
+    return hook
+
+
 def download_msd() -> None:
     cfg = load_data_config()["msd"]
     local = repo_path(cfg["raw_dir"])
@@ -45,7 +61,8 @@ def download_msd() -> None:
             continue
         print(f"Downloading {name} ...")
         tmp = dest.with_name(dest.name + ".part")  # rename only when complete
-        urllib.request.urlretrieve(url, tmp)
+        urllib.request.urlretrieve(url, tmp, reporthook=_progress(name))
+        print()
         tmp.replace(dest)
 
 
@@ -87,13 +104,18 @@ def build_msd_matches() -> pd.DataFrame:
 
     embeat = load_embeat()
     pairs = []
+    scanned = 0
+    print("Matching embeat tracks to MSD songs (this takes a few minutes)...")
     for batch in embeat.to_batches(columns=["track_id", "track_name", "artist_name"],
                                    batch_size=1_000_000):
+        scanned += batch.num_rows
+        print(f"\r  scanned {scanned:,} embeat rows", end="", flush=True)
         rows = zip(batch.column("track_id").to_pylist(),
                    batch.column("track_name").to_pylist(),
                    batch.column("artist_name").to_pylist())
         pairs.extend(match_tracks(index, rows))
 
+    print()
     links = pd.DataFrame(pairs, columns=["track_id", "msd_track_id"]).drop_duplicates()
     links = links[links["msd_track_id"].isin(list(lmd))].copy()
     links["md5"] = links["msd_track_id"].map(lambda m: lmd[m][0])
