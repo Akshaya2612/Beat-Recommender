@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeSearchError } from './errors';
+import { SearchDisabledError, describeSearchError } from './errors';
 import { NoResultsError } from './parseResults';
 
 describe('describeSearchError', () => {
@@ -22,6 +22,10 @@ describe('describeSearchError', () => {
   it("passes the Space's own message through when the clip is unusable", () => {
     const failure = describeSearchError(new NoResultsError('That clip is 2.1 s.'));
     expect(failure).toEqual({ title: 'Nothing to match', detail: 'That clip is 2.1 s.' });
+  });
+
+  it('says the demo is paused when search is switched off', () => {
+    expect(describeSearchError(new SearchDisabledError()).title).toBe('Search is paused');
   });
 
   it('falls back to a generic message', () => {

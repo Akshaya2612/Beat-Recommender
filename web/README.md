@@ -29,6 +29,13 @@ Animation uses `motion` (the free library, `motion/react` with `LazyMotion`) for
 card entrances; the ring visualizer is a canvas driven by `requestAnimationFrame`. Both respect
 `prefers-reduced-motion`.
 
+## Search switch
+
+Every call to the Space goes through `connect()` in `src/lib/searchClient.ts`, which refuses unless the
+build has `VITE_SEARCH_ENABLED=true`. It is off by default, so the deployed site does not reach the
+Space. To turn it on, set the repository variable `SEARCH_ENABLED` to `true` (Settings > Secrets and
+variables > Actions > Variables) and re-run the workflow; locally, put it in `web/.env.local`.
+
 ## Known limits
 
 - **The Space returns HTML, not JSON.** `parseResults.ts` reads that HTML. If the Space's markup

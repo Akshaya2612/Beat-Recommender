@@ -32,6 +32,8 @@ jobs:
       - run: npm run build
         env:
           VITE_SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
+          # Search stays off until the repository variable SEARCH_ENABLED is set to true.
+          VITE_SEARCH_ENABLED: ${{ vars.SEARCH_ENABLED }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

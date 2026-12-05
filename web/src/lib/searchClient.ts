@@ -1,5 +1,6 @@
 import type * as GradioNamespace from '@gradio/client';
-import { SPACE_ID } from '../config';
+import { SEARCH_ENABLED, SPACE_ID } from '../config';
+import { SearchDisabledError } from './errors';
 import type { Clip, SearchResult } from '../types';
 import { parseResults } from './parseResults';
 
@@ -10,6 +11,8 @@ let connection: Promise<{ gradio: GradioModule; client: GradioClient }> | null =
 
 /** Loads the Gradio client on demand so it stays out of the first page load. */
 function connect() {
+  // The only place that reaches the Space: both warmUp() and searchSimilar() come through here.
+  if (!SEARCH_ENABLED) return Promise.reject(new SearchDisabledError());
   connection ??= import('@gradio/client').then(async (gradio) => ({
     gradio,
     client: await gradio.Client.connect(SPACE_ID),
@@ -23,6 +26,7 @@ function connect() {
 
 /** Wakes the Space and loads the client while the user is still picking a clip. */
 export function warmUp(): void {
+  if (!SEARCH_ENABLED) return;
   connect().catch(() => undefined);
 }
 

@@ -16,6 +16,8 @@ interface ControlsProps {
   micError: string | null;
   clip: Clip | null;
   searching: boolean;
+  /** Search is switched off: nothing can be recorded or sent. */
+  paused: boolean;
   failure: SearchFailure | null;
   groove: number;
   onGrooveChange: (value: number) => void;
@@ -49,9 +51,11 @@ function describeStatus({
 
 /** Status text, clip details, mix slider and the search button. */
 export function Controls(props: ControlsProps) {
-  const { recording, clip, searching, failure, groove } = props;
+  const { recording, clip, searching, paused, failure, groove } = props;
   const fileInput = useRef<HTMLInputElement>(null);
-  const status = describeStatus(props);
+  const status = paused
+    ? { headline: 'Search is paused', detail: 'The demo is switched off for now. Check back soon.' }
+    : describeStatus(props);
 
   return (
     <div className="controls">
@@ -59,7 +63,7 @@ export function Controls(props: ControlsProps) {
       {failure && !searching ? <ErrorNotice failure={failure} /> : null}
 
       <AnimatePresence initial={false} mode="wait">
-        {clip && !searching && !recording ? (
+        {paused ? null : clip && !searching && !recording ? (
           <m.div
             key="ready"
             className="controls__panel"

@@ -1,5 +1,12 @@
 import { NoResultsError } from './parseResults';
 
+/** Thrown instead of touching the network while search is switched off. */
+export class SearchDisabledError extends Error {
+  constructor() {
+    super('Search is switched off.');
+  }
+}
+
 export interface SearchFailure {
   title: string;
   detail: string;
@@ -27,6 +34,12 @@ export function describeSearchError(error: unknown): SearchFailure {
       detail:
         'This demo runs on a shared free GPU, and your allowance for today is used up. ' +
         'It resets about 24 hours after your first search, so please try again tomorrow.',
+    };
+  }
+  if (error instanceof SearchDisabledError) {
+    return {
+      title: 'Search is paused',
+      detail: 'The matching demo is switched off for now. Please check back soon.',
     };
   }
   if (error instanceof NoResultsError) return { title: 'Nothing to match', detail: message };

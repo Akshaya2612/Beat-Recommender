@@ -1,6 +1,12 @@
 /** Public Hugging Face Space that runs the audio model. No secrets are needed to call it. */
 export const SPACE_ID = 'akshayaGPT/beat-recommender';
 
+/**
+ * Master switch for every call to the Space. Off unless the build sets VITE_SEARCH_ENABLED=true,
+ * so a missing variable can never expose it by accident.
+ */
+export const SEARCH_ENABLED = import.meta.env.VITE_SEARCH_ENABLED === 'true';
+
 /** The Space rejects clips under 4 s; 10-15 s works best. */
 export const MIN_CLIP_SECONDS = 4;
 export const MAX_CLIP_SECONDS = 30;

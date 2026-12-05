@@ -8,6 +8,7 @@ interface StageProps {
   levelsRef: RefObject<Uint8Array | null>;
   recording: boolean;
   searching: boolean;
+  paused: boolean;
   hasClip: boolean;
   intro: boolean;
   onToggleRecording: () => void;
@@ -19,6 +20,7 @@ export function Stage({
   levelsRef,
   recording,
   searching,
+  paused,
   hasClip,
   intro,
   onToggleRecording,
@@ -29,7 +31,7 @@ export function Stage({
       <div className="stage__center">
         <RecordButton
           recording={recording}
-          disabled={searching}
+          disabled={searching || paused}
           emphasized={!hasClip}
           onToggle={onToggleRecording}
         />

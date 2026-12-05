@@ -1,5 +1,6 @@
 import { m, stagger, type Variants } from 'motion/react';
 import { useState, type RefObject } from 'react';
+import { SEARCH_ENABLED } from '../config';
 import type { SearchFailure } from '../lib/errors';
 import type { Clip } from '../types';
 import { Controls } from './Controls';
@@ -95,6 +96,7 @@ export function Landing({ recorder, clip, searching, failure, ...actions }: Land
           levelsRef={recorder.levelsRef}
           recording={recorder.recording}
           searching={searching}
+          paused={!SEARCH_ENABLED}
           hasClip={clip !== null}
           intro={intro}
           onToggleRecording={actions.onToggleRecording}
@@ -108,6 +110,7 @@ export function Landing({ recorder, clip, searching, failure, ...actions }: Land
           micError={recorder.error}
           clip={clip}
           searching={searching}
+          paused={!SEARCH_ENABLED}
           failure={failure}
           groove={actions.groove}
           onGrooveChange={actions.onGrooveChange}
