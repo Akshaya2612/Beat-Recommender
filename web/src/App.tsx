@@ -58,7 +58,7 @@ export function App() {
 
   const hasResult = result !== null;
   useEffect(() => {
-    window.scrollTo({ top: 0 }); // the view swaps between landing and results; start each at the top
+    window.scrollTo({ top: 0, behavior: 'instant' }); // the view swaps between landing and results; start each at the top
   }, [hasResult]);
 
   const connect = useCallback(() => {

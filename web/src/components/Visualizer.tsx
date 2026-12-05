@@ -16,7 +16,7 @@ type Rgb = readonly [number, number, number];
 const BARS = 84;
 const LEVEL_BINS = 40; // low-to-mid frequencies carry the music; the top bins are mostly empty
 const INTRO_SECONDS = 2;
-/** Teal, iris, lavender, then teal again so the ring loops without a visible seam. */
+/** Signal Teal, Iris Violet, Lavender (the style guide's accents), then teal again to loop. */
 const PALETTE: readonly Rgb[] = [
   [2, 184, 204],
   [99, 102, 241],
