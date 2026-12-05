@@ -23,7 +23,7 @@ export function RecordButton({ recording, disabled, emphasized, onToggle }: Reco
       whileHover={disabled ? undefined : { scale: 1.04 }}
       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
     >
-      {recording ? <StopIcon width={28} height={28} /> : <MicIcon width={30} height={30} />}
+      {recording ? <StopIcon width={38} height={38} /> : <MicIcon width={44} height={44} />}
     </m.button>
   );
 }
