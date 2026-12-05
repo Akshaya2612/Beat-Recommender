@@ -26,9 +26,13 @@ fi
 
 echo
 echo "== Finished?"
-if az storage blob exists --account-name "$SA" --account-key "$KEY" -c "$BLOB_CONTAINER" \
-     -n manifest.parquet --query exists -o tsv | grep -q true; then
-  echo "yes: manifest.parquet is in '$BLOB_CONTAINER'"
+STATE=$(az container show -g "$RG" -n "$ACI_NAME" --query "instanceView.state" -o tsv 2>/dev/null || echo "none")
+MODIFIED=$(az storage blob show --account-name "$SA" --account-key "$KEY" -c "$BLOB_CONTAINER" \
+             -n manifest.parquet --query "properties.lastModified" -o tsv 2>/dev/null || true)
+if [ -z "$MODIFIED" ]; then
+  echo "not yet: no manifest.parquet (container: $STATE)"
+elif [ "$STATE" = "Running" ] || [ "$STATE" = "Pending" ]; then
+  echo "not yet: the container is still $STATE (the manifest from an earlier run was written $MODIFIED)"
 else
-  echo "not yet (manifest.parquet appears when the crawl completes)"
+  echo "yes: manifest.parquet written $MODIFIED (container: $STATE)"
 fi
