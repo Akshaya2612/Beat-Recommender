@@ -1,5 +1,5 @@
 .record-button {
-  --swirl: 6s;
+  --ripple: 3s;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -14,13 +14,14 @@
 }
 
 /*
- * Aurora: no hard edge, no gloss. Two layers of soft, stretched ribbons of teal, iris and
- * lavender drift and fade at different speeds behind a white icon.
+ * Just the mic icon. A drop of water keeps falling on it: two teal and iris rings spread
+ * out from the icon like ripples and fade, and the icon dips slightly with each drop.
  */
 .record-button--primary,
 .record-button--recording {
   color: var(--color-paper);
-  background: radial-gradient(closest-side, rgb(8 9 10 / 55%), transparent);
+  background: transparent;
+  animation: plop var(--ripple) ease-out infinite;
 }
 
 .record-button--primary::before,
@@ -29,32 +30,23 @@
 .record-button--recording::after {
   content: '';
   position: absolute;
-  inset: -45%;
+  inset: 0;
   z-index: -1;
-  filter: blur(9px);
-  mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
-  mix-blend-mode: screen;
-}
-
-.record-button--primary::before,
-.record-button--recording::before {
-  background:
-    radial-gradient(ellipse 70% 22% at 50% 38%, rgb(2 184 204 / 90%), transparent),
-    radial-gradient(ellipse 60% 20% at 45% 62%, rgb(139 92 246 / 85%), transparent);
-  animation: drift var(--swirl) ease-in-out infinite alternate;
+  border: 2px solid var(--color-signal-teal);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring var(--ripple) ease-out infinite;
 }
 
 .record-button--primary::after,
 .record-button--recording::after {
-  background:
-    radial-gradient(ellipse 65% 20% at 55% 48%, rgb(99 102 241 / 90%), transparent),
-    radial-gradient(ellipse 50% 18% at 50% 72%, rgb(2 184 204 / 70%), transparent);
-  animation: drift calc(var(--swirl) * 1.4) ease-in-out infinite alternate-reverse;
+  border-color: var(--color-iris-violet);
+  animation-delay: calc(var(--ripple) / 3);
 }
 
-/* While recording the aurora moves faster. */
+/* While recording the drops fall faster. */
 .record-button--recording {
-  --swirl: 2.4s;
+  --ripple: 1.3s;
 }
 
 .record-button--quiet {
@@ -67,19 +59,33 @@
   opacity: 0.45;
 }
 
-@keyframes drift {
+@keyframes ring {
   0% {
-    transform: rotate(-18deg) translate(-4%, 3%) scale(1);
-  }
-  50% {
-    transform: rotate(8deg) translate(3%, -4%) scale(1.12);
+    opacity: 0.9;
+    transform: scale(0.45);
   }
   100% {
-    transform: rotate(24deg) translate(5%, 2%) scale(0.94);
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes plop {
+  0%,
+  100% {
+    scale: 1;
+  }
+  8% {
+    scale: 0.88;
+  }
+  22% {
+    scale: 1.04;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .record-button--primary,
+  .record-button--recording,
   .record-button--primary::before,
   .record-button--recording::before,
   .record-button--primary::after,
