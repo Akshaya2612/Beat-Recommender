@@ -17,7 +17,7 @@ if [ -n "$LATEST" ]; then
   az storage file download --account-name "$SA" --account-key "$KEY" --share-name "$SHARE" \
     --path "logs/$LATEST" --dest "$TMP" -o none
   echo "($LATEST)"
-  grep -E "found|tracks to do|progress|finished|manifest|Traceback|Error|WARNING" "$TMP" | tail -n 12 || true
+  grep -E "batch|release years|popularity range|null tempo|found|tracks to do|progress|finished|manifest|Traceback|Error|WARNING" "$TMP" | tail -n 12 || true
   echo "-- last line: $(tail -n 1 "$TMP")"
   rm -f "$TMP"
 else
