@@ -2,6 +2,7 @@
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
+  min-height: calc(100dvh - var(--header-height));
   padding: 96px 24px 64px;
   scroll-margin-top: 56px;
 }

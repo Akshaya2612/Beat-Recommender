@@ -8,7 +8,7 @@
 }
 
 .error-notice__title {
-  color: #f4b1b1;
+  color: var(--color-coral-red);
   font-weight: 510;
 }
 

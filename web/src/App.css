@@ -2,6 +2,6 @@
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 12px 24px;
-  color: #f19b9b;
+  color: var(--color-coral-red);
   font-size: 14px;
 }

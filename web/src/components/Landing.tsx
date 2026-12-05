@@ -2,6 +2,7 @@ import { m, stagger, type Variants } from 'motion/react';
 import { useState, type RefObject } from 'react';
 import { SEARCH_ENABLED } from '../config';
 import type { SearchFailure } from '../lib/errors';
+import { scrollToId } from '../lib/scroll';
 import type { Clip } from '../types';
 import { Controls } from './Controls';
 import { Stage } from './Stage';
@@ -48,9 +49,9 @@ const stage: Variants = {
 /** The entrance plays once per page load, not every time the user comes back from results. */
 let introPlayed = false;
 
-function Words({ text, className }: { text: string; className?: string }) {
+function Words({ text }: { text: string }) {
   return (
-    <span className={className}>
+    <span>
       {text.split(' ').map((part, index) => (
         <m.span key={`${part}-${String(index)}`} className="landing__word" variants={word}>
           {part}
@@ -76,14 +77,10 @@ export function Landing({ recorder, clip, searching, failure, ...actions }: Land
       animate="show"
     >
       <div className="landing__copy">
-        <m.p className="landing__eyebrow" variants={rise}>
-          <span className="landing__dot" aria-hidden="true" />
-          Audio-based song matching
-        </m.p>
         <h1 className="landing__title">
           <Words text="Hear it." />
           <br />
-          <Words text="Find more like it." className="landing__accent" />
+          <Words text="Find more like it." />
         </h1>
         <m.p className="landing__lede" variants={rise}>
           Play a song near your mic or upload a clip. We match the sound itself, not the title.
@@ -120,7 +117,15 @@ export function Landing({ recorder, clip, searching, failure, ...actions }: Land
         />
       </m.div>
 
-      <m.a className="landing__cue" href="#about" variants={rise}>
+      <m.a
+        className="landing__cue"
+        href="#about"
+        variants={rise}
+        onClick={(event) => {
+          event.preventDefault();
+          scrollToId('about');
+        }}
+      >
         About this project <span aria-hidden="true">↓</span>
       </m.a>
     </m.section>
