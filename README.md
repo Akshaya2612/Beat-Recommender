@@ -47,6 +47,7 @@ embed/                   stage 2
   embed_modal.py           batch embedding + robustness experiment on Modal GPUs
 notebooks/
   stage3_train_evaluate.ipynb   current notebook (v2)
+  embed_free_gpu.ipynb          embedding on a free Kaggle/Colab GPU (same output as embed_modal.py)
   runs/run1_executed.ipynb      first full run, with outputs (the tempo-shortcut finding)
 demo/                    stage 4: Gradio app for a Hugging Face Space
 docs/                    step-by-step guides, data layout, troubleshooting
@@ -77,6 +78,7 @@ cd embed
 modal run --detach embed_modal.py                         # MERT, ~1 h for 94k songs
 modal run embed_modal.py --robust                         # robustness experiment, ~10 min
 modal run --detach embed_modal.py --augment               # degraded copies for training, ~40 min
+# out of Modal credits? notebooks/embed_free_gpu.ipynb does the same on a free Kaggle/Colab GPU
 modal run --detach embed_modal.py --model clap            # optional comparison model
 ```
 

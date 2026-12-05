@@ -50,6 +50,22 @@ same file, so uploads and mic recordings are processed exactly like the catalog:
 
 Up to 4 L4 GPUs run in parallel, 2,000 songs per batch (~4–5 min each).
 
+## No Modal credits? Use the free-GPU notebook
+
+`notebooks/embed_free_gpu.ipynb` does the same embedding job on a free Kaggle or Colab GPU and writes
+identical files to Azure, so the training notebook and demo can't tell the difference. It also skips
+anything already embedded (on Modal or by an earlier notebook run).
+
+1. Open it with the **Open in Kaggle** (or Colab) badge on GitHub.
+2. Kaggle: Session options → Accelerator **GPU**, Internet **On**; Add-ons → Secrets → `AZURE_CONN`.
+   Colab: Runtime → T4 GPU; 🔑 Secrets → `AZURE_CONN`.
+3. Run all. It prints `N clips available, M already embedded, K to do`, then one line per 2,000 clips
+   with the speed and time left. Expect roughly 1.5–2.5 hours for ~90k clips on a T4.
+4. If the session stops (Kaggle's limit is 12 hours, Colab's is shorter), run it again; it continues.
+
+Set `MODEL = "clap"` in the config cell to finish CLAP the same way. After changing
+`embed/encoder.py`, regenerate the notebook with `python tools/build_embed_notebook.py`.
+
 ## Degraded copies for training (`--augment`)
 
 ```bash
