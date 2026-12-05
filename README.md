@@ -180,16 +180,31 @@ Subsets: `all`, `lyrics`, `midi`, `both`, `lyrics_only`, `midi_only`, `neither`.
 
 The `midi` subsets now include MSD links (see below). The MSD links overlap lyrics a lot, because both use the same title and artist key, so popular songs with lyrics also tend to match MSD.
 
+## Data analysis notebooks (metadata only)
+
+Analysis of the whole table and of the subsets using only metadata (Spotify audio features, popularity, year, artist genres). Run them in order; they are already executed, so you can read the results without running anything.
+
+| Notebook | What it answers |
+|---|---|
+| `01_eda.ipynb` | Distributions, data quality, genres, duplicates, and how the lyrics / MIDI subsets differ from the whole table |
+| `02_pca.ipynb` | PCA on the whole table and per subset: what the components mean, whether subsets share the same structure |
+| `03_clustering.ipynb` | K-means / GMM / Ward: how many clusters, what they are, how stable they are |
+| `04_similarity_playlists.ipynb` | Nearest-neighbour similarity, a 0-100 similarity score, playlists, and how to evaluate them without labels |
+| `05_models_and_proposals.ipynb` | Popularity baseline, supervised embedding experiment, and the list of proposed models |
+
+To run them you need the data built as described above (`python -m hitradar.pipeline`, at least embeat plus the lyrics and MIDI links), and the dev dependencies (`python -m pip install -e ".[dev]"`, which now includes scikit-learn, scipy and seaborn). The first run of each notebook creates cached random samples in `data/processed/analysis/` (a few minutes in total, not versioned); later runs are fast. Shared code lives in `src/hitradar/analysis.py`.
+
 ## Project layout
 
 ```
 configs/data.yaml          data source settings
-notebooks/                 proof-of-concept notebooks (poc.ipynb, poc_2021_lyrics.ipynb, poc_midi.ipynb, poc_subsets.ipynb)
+notebooks/                 proof-of-concept notebooks (poc*.ipynb) and the data analysis notebooks (01 to 05)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
 src/hitradar/config.py     config and path helpers
 src/hitradar/data/         download, normalize, lyrics and MIDI matching, load
+src/hitradar/analysis.py   samples and metadata feature matrix shared by the analysis notebooks
 tests/                     pytest tests
 data/                      local data, not versioned
 ```
