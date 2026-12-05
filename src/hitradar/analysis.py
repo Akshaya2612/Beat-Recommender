@@ -79,6 +79,34 @@ def load_artist_sample(n_artists: int = 8000, min_tracks: int = 5, max_tracks: i
     return df
 
 
+def load_lyrics_artists(n_artists: int = 3000, min_tracks: int = 8, max_tracks: int = 150, seed: int = 0) -> pd.DataFrame:
+    """Metadata + lyrics text for all lyric-matched tracks of a random set of artists (cached).
+
+    Dense per artist (like load_artist_sample) so that "same artist" can be used as a similarity proxy on lyrics.
+    Columns: COLUMNS + genius_tag, genius_year, lyrics. Only artists with min_tracks..max_tracks lyric-matched tracks.
+    """
+    import pyarrow.dataset as pds
+    import pyarrow.parquet as pq
+    from hitradar.data.load import load_lyrics
+    path = CACHE / f"lyrics_artists_{n_artists}_{min_tracks}_{max_tracks}_{seed}.parquet"
+    if path.exists():
+        return pd.read_parquet(path)
+    ids = load_lyrics(columns=["track_id"])["track_id"].combine_chunks()
+    meta = load_embeat().scanner(columns=COLUMNS, filter=pc.field("track_id").isin(ids)).to_table().to_pandas()
+    meta = meta[~meta.assign(t=meta.track_name.str.lower()).duplicated(["t", "artist_id"])]
+    n = meta.groupby("artist_id").size()
+    cand = n[(n >= min_tracks) & (n <= max_tracks)].index.to_numpy()
+    chosen = np.random.default_rng(seed).choice(cand, min(n_artists, len(cand)), replace=False)
+    meta = clean(meta[meta.artist_id.isin(chosen)])
+    import pyarrow as pa
+    lyr = pds.dataset(repo_path("data/processed/lyrics.parquet")).to_table(
+        columns=["track_id", "genius_tag", "genius_year", "lyrics"], filter=pc.field("track_id").isin(pa.array(meta.track_id))).to_pandas()
+    df = meta.merge(lyr, on="track_id").reset_index(drop=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path)
+    return df
+
+
 def genre_matrix(genres: pd.Series, top: int = 300):
     """Multi-hot (sparse) matrix of the `top` most common genre tags, plus the tag names."""
     cv = CountVectorizer(tokenizer=lambda s: [g.strip() for g in s.split(",") if g.strip()],
