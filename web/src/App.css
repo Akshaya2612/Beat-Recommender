@@ -1,0 +1,46 @@
+.app {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 48px 24px 160px;
+}
+
+.app__intro {
+  display: grid;
+  gap: 48px;
+}
+
+.app__title {
+  max-width: 14ch;
+  color: var(--color-paper);
+  font-size: clamp(40px, 8vw, 64px);
+  font-weight: 510;
+  letter-spacing: -0.022em;
+  line-height: 1;
+}
+
+.app__lede {
+  max-width: 52ch;
+  margin-top: 20px;
+  color: var(--color-fog);
+  font-size: 17px;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
+}
+
+.app__error {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgb(235 87 87 / 10%);
+  color: #f19b9b;
+  font-size: 14px;
+}
+
+.footer {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 24px 48px;
+  color: var(--color-ash);
+  font-size: 12px;
+}
