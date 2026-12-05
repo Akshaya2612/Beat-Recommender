@@ -1,0 +1,485 @@
+{
+ "labeler": "Claude (manual pilot, read first ~300 + 180 chars of each lyric)",
+ "schema": {
+  "mood": "-1 negative, 0 mixed/neutral, 1 positive (lyrics only)",
+  "motivational": "0-2 how much it encourages effort/perseverance",
+  "themes": "up to 2 from: love, heartbreak, party/flex, struggle/resilience, nostalgia, sex, violence/dark, religion/spiritual, freedom/travel, identity/self, social-commentary, mental-health, other",
+  "explicit_lyrics": "profanity, slurs or sexual content in the text",
+  "workout_fit": "0-3 how well the lyric content suits a workout (3 = upbeat, empowering; 0 = slow, sad, devotional)"
+ },
+ "labels": {
+  "0L8X7lc6mbQ9fty4V9z3mE": {
+   "mood": 0,
+   "motivational": 1,
+   "themes": [
+    "heartbreak",
+    "party/flex"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 2
+  },
+  "0uLvcF27Re9LCddsONqzdz": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "5y1xgZ747jiEwGzkrcqYC2": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "nostalgia"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "7d56WYqFkqL7y9V7PnMj7W": {
+   "mood": 1,
+   "motivational": 2,
+   "themes": [
+    "struggle/resilience",
+    "identity/self"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 3
+  },
+  "5yYxRruqrKXyqXnfgDRloL": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "heartbreak"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "1Yb1Ii1mR8OFdFBQkjP2UE": {
+   "mood": -1,
+   "motivational": 1,
+   "themes": [
+    "violence/dark",
+    "struggle/resilience"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "71SdkqK3RiedL9olPH0AFr": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "party/flex",
+    "identity/self"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 2
+  },
+  "6TNhNGBPpk4OZb36AxcsQy": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "sex",
+    "party/flex"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 2
+  },
+  "3kiKHLo423vEsvOvBmWApl": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "sex"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "673bweptALWtUzmJquSf3p": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "struggle/resilience"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "0210yK35ENrs7jgnXC2SSj": {
+   "mood": 0,
+   "motivational": 2,
+   "themes": [
+    "struggle/resilience",
+    "party/flex"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 3
+  },
+  "1yXvNzHUDc8Zu7M3gEEX8C": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "religion/spiritual"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "7a2FaJBUsniyDAOFoopHuM": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "6J2bhYUdiq4iTXyx6oljN4": {
+   "mood": 1,
+   "motivational": 2,
+   "themes": [
+    "party/flex",
+    "struggle/resilience"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 3
+  },
+  "5GeHXst1DFStGS8uREd6Aa": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "heartbreak",
+    "violence/dark"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "1rPRyteSJnrQzb6vlq5FzP": {
+   "mood": 1,
+   "motivational": 1,
+   "themes": [
+    "love",
+    "struggle/resilience"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "3vWkvvXuEp6zuMthIynnIg": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "heartbreak"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 1
+  },
+  "6DlD3dIolJlRTv7QQN54Kk": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "social-commentary",
+    "mental-health"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "1GYQgVDhtkkenwfRcEUqSF": {
+   "mood": 0,
+   "motivational": 1,
+   "themes": [
+    "heartbreak",
+    "struggle/resilience"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "5rFLueCMLuVI4Jxp7coerG": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "love"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "4L2pdoJrqr5Wk0jhvoFMZJ": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "nostalgia"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "2yuSDVEYJ2hOti1Xg9ebR1": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "violence/dark"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "5cWwc9xesGAO80cTTQ1Ahi": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "party/flex",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "3YlkQHDIGmFD44gZCKDx0l": {
+   "mood": -1,
+   "motivational": 1,
+   "themes": [
+    "religion/spiritual",
+    "social-commentary"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "6tCt0QglsoIegHkVu1eymb": {
+   "mood": 0,
+   "motivational": 1,
+   "themes": [
+    "identity/self",
+    "religion/spiritual"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "6X2mtabGCo1l5LFmUXcnBq": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "violence/dark",
+    "sex"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "05s0Gd8TCTvIzLCDCaVXou": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "identity/self",
+    "mental-health"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "1bIz87GoAOBHuKjS4S77c6": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "nostalgia",
+    "identity/self"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 0
+  },
+  "21FzL6mx0YHlZXsnaZBkk8": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "heartbreak",
+    "religion/spiritual"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "1JcllsjqH8d2l1RyZ4ENNE": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "nostalgia"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "657hHvZxwNIN3XoNRLbwAK": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "heartbreak",
+    "religion/spiritual"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "1PCHM65HVWooGx4xnGPvaD": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "party/flex"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "4nhVsU2AMH8nXG1NXIkzO2": {
+   "mood": -1,
+   "motivational": 1,
+   "themes": [
+    "struggle/resilience",
+    "mental-health"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "4brzO4JABJR1u2g5EYWjPb": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "identity/self",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "2B7EoyBNWV4kHARYhYNIxC": {
+   "mood": 1,
+   "motivational": 1,
+   "themes": [
+    "love"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 3
+  },
+  "0s2yNrXBdS4gunBABMVAZP": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "social-commentary"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  },
+  "4i0qbjaQDTw4LxlWFzCm5w": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "identity/self",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "5ITkngh6c2hqniaW3smv2U": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "party/flex"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "1xMi65ugpoQn0O4DbRQRpw": {
+   "mood": -1,
+   "motivational": 1,
+   "themes": [
+    "heartbreak",
+    "identity/self"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "5smD2hOZjpWBn4o6M2zRXv": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "mental-health",
+    "religion/spiritual"
+   ],
+   "explicit_lyrics": true,
+   "workout_fit": 0
+  },
+  "7tJlGGJH0vuFIitPD6oJHs": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "5B4d8Dj6j6Mt1biomTDxuy": {
+   "mood": 0,
+   "motivational": 1,
+   "themes": [
+    "social-commentary",
+    "identity/self"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "1P6HRTJfRQ3PmO1ySCdd9u": {
+   "mood": 1,
+   "motivational": 2,
+   "themes": [
+    "struggle/resilience",
+    "heartbreak"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 3
+  },
+  "6FvACYv4E6vHbRP41Ae0G6": {
+   "mood": 1,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "sex"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 2
+  },
+  "1xgtLdEF5y0ghILlYfm2uX": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "social-commentary",
+    "other"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "23y9a3SnuzojgsZrWDO5n2": {
+   "mood": 0,
+   "motivational": 0,
+   "themes": [
+    "sex",
+    "heartbreak"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "1yCRV7UIVTuhlDKWnbu7MI": {
+   "mood": 0,
+   "motivational": 1,
+   "themes": [
+    "love",
+    "heartbreak"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 1
+  },
+  "0nYXKHBwSKOAH6pnQeaShO": {
+   "mood": -1,
+   "motivational": 0,
+   "themes": [
+    "love",
+    "identity/self"
+   ],
+   "explicit_lyrics": false,
+   "workout_fit": 0
+  }
+ }
+}
