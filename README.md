@@ -26,7 +26,7 @@ You need Python 3.10 or newer. Pick one option.
    ```
 5. Check that the tests pass:
    ```bash
-   pytest
+   python -m pytest
    ```
 
 ### Option B: Anaconda
@@ -38,7 +38,7 @@ git clone https://github.com/Thiago-whatever/hit-radar.git
 cd hit-radar
 conda env create -f environment.yml
 conda activate hitradar
-pytest
+python -m pytest
 ```
 
 ## Build the data
@@ -74,7 +74,7 @@ This runs the tests, downloads embeat, Genius and GigaMIDI, and builds the lyric
 python -m hitradar.data.download      # embeat, Genius and GigaMIDI raw files, about 21 GB, once
 python -m hitradar.data.lyrics        # matches lyrics to tracks, 5 to 10 minutes
 python -m hitradar.data.midi          # links MIDI files to tracks, about a minute
-pytest                                # optional check; the tests should pass
+python -m pytest                       # optional check; the tests should pass
 ```
 
 The lyrics step writes `data/processed/lyrics.parquet` (about 1.6 GB), and the MIDI step writes `data/processed/midi_matches.parquet`. Both files are local and are not committed. Notebooks that use them, such as `notebooks/poc_2021_lyrics.ipynb` and `notebooks/poc_midi.ipynb`, need them, and `load_lyrics()` or `load_midi_matches()` raise an error if they are missing.
