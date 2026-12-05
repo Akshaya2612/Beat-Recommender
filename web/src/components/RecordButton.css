@@ -14,8 +14,11 @@
 }
 
 .record-button--primary {
-  background: var(--color-acid-lime);
+  background-color: var(--color-signal-teal);
   color: var(--color-void);
+  animation:
+    accent-bg 9s ease-in-out infinite,
+    accent-text 9s step-end infinite;
 }
 
 .record-button--recording {
@@ -44,6 +47,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .record-button--primary,
   .record-button--recording {
     animation: none;
   }
