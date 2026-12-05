@@ -1,6 +1,5 @@
 .status-line {
-  text-align: center;
-  min-height: 56px;
+  min-height: 52px;
 }
 
 .status-line__headline {

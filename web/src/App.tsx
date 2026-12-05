@@ -1,9 +1,10 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
+import { About } from './components/About';
 import { Header } from './components/Header';
+import { Landing } from './components/Landing';
 import { PlayerDock } from './components/PlayerDock';
 import { Results } from './components/Results';
-import { Studio } from './components/Studio';
 import { DEFAULT_GROOVE } from './config';
 import { useRecorder } from './hooks/useRecorder';
 import { useSearch } from './hooks/useSearch';
@@ -24,7 +25,7 @@ export function App() {
 
   useEffect(() => {
     clearStashedResult(); // results restored after Spotify sign-in are consumed once
-    warmUp(); // wake the Space while the user records
+    warmUp(); // load the client while the user records (it does not use any GPU)
   }, []);
 
   const { start, stop, recording } = recorder;
@@ -48,6 +49,7 @@ export function App() {
 
   const { state } = search;
   const result = state.status === 'success' ? state.result : null;
+
   const firstTrackId = result?.tracks[0]?.id;
   const { preload } = player;
   useEffect(() => {
@@ -56,7 +58,7 @@ export function App() {
 
   const hasResult = result !== null;
   useEffect(() => {
-    window.scrollTo({ top: 0 }); // the view swaps between studio and results; start each at the top
+    window.scrollTo({ top: 0 }); // the view swaps between landing and results; start each at the top
   }, [hasResult]);
 
   const connect = useCallback(() => {
@@ -68,7 +70,7 @@ export function App() {
       <Header
         spotify={{ enabled: spotify.enabled, signedIn: spotify.signedIn, onConnect: connect }}
       />
-      <main className="app">
+      <main>
         <AnimatePresence mode="wait" initial={false}>
           {result ? (
             <m.div
@@ -97,28 +99,12 @@ export function App() {
               {spotify.message ? <p className="app__error">{spotify.message}</p> : null}
             </m.div>
           ) : (
-            <m.div
-              key="studio"
-              className="app__intro"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <div className="app__copy">
-                <h1 className="app__title">Find songs that sound like what you hear.</h1>
-                <p className="app__lede">
-                  Hold your device near the speaker for ten seconds, or upload a clip. The match
-                  comes from the audio itself, not the title.
-                </p>
-              </div>
-              <Studio
-                recording={recorder.recording}
-                seconds={recorder.seconds}
-                levelsRef={recorder.levelsRef}
-                micError={recorder.error}
+            <m.div key="landing" exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <Landing
+                recorder={recorder}
                 clip={clip}
                 searching={state.status === 'searching'}
+                failure={state.status === 'error' ? state.failure : null}
                 groove={groove}
                 onGrooveChange={setGroove}
                 onToggleRecording={toggleRecording}
@@ -130,20 +116,11 @@ export function App() {
                 }}
                 onSearch={runSearch}
               />
-              {state.status === 'error' ? (
-                <p className="app__error" role="alert">
-                  {state.message}
-                </p>
-              ) : null}
+              <About />
             </m.div>
           )}
         </AnimatePresence>
       </main>
-
-      <footer className="footer">
-        Class project for UW MSIS 510, non-commercial. Your clip is sent to a public Hugging Face
-        Space to compute the match; previews play through Spotify&apos;s embedded player.
-      </footer>
       <PlayerDock hostRef={player.hostRef} open={player.currentId !== null} error={player.error} />
     </>
   );

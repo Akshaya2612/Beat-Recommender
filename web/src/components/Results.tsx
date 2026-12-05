@@ -1,7 +1,10 @@
-import { m } from 'motion/react';
+import { m, stagger } from 'motion/react';
+import { useRef } from 'react';
 import type { SaveState } from '../hooks/useSpotify';
 import type { SearchResult } from '../types';
+import { CountUp } from './CountUp';
 import { TrackCard, type SpotifyActions } from './TrackCard';
+import { Visualizer } from './Visualizer';
 import './Results.css';
 
 interface ResultsProps {
@@ -17,7 +20,7 @@ interface ResultsProps {
 
 const list = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+  show: { transition: { delayChildren: stagger(0.06, { startDelay: 0.15 }) } },
 };
 
 export function Results({
@@ -30,6 +33,7 @@ export function Results({
   onConnect,
   onReset,
 }: ResultsProps) {
+  const noLevels = useRef<Uint8Array | null>(null); // results never listen; the ring just glows
   const actionsFor = (id: string): SpotifyActions => ({
     enabled: spotify.enabled,
     signedIn: spotify.signedIn,
@@ -42,44 +46,60 @@ export function Results({
 
   return (
     <section className="results" aria-labelledby="results-title">
-      <header className="results__header">
-        <div>
+      <aside className="results__side">
+        <m.div
+          className="results__orb"
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Visualizer mode={playing ? 'listening' : 'idle'} levelsRef={noLevels} />
+          <div className="results__stat">
+            {result.clipBpm === null ? (
+              <span className="results__bpm mono">&mdash;</span>
+            ) : (
+              <span className="results__bpm mono">
+                <CountUp value={result.clipBpm} />
+              </span>
+            )}
+            <span className="results__unit">BPM</span>
+          </div>
+        </m.div>
+
+        <div className="results__text">
           <h2 id="results-title" className="results__title">
             Songs that sound alike
           </h2>
           <p className="results__meta">
-            {result.clipBpm === null ? 'Tempo not detected in your clip.' : null}
-            {result.clipBpm === null ? null : (
-              <>
-                Your clip: <span className="mono">~{result.clipBpm} BPM</span>
-                {result.tempoMatches === null
-                  ? null
-                  : ` · ${String(result.tempoMatches)}/${String(result.tracks.length)} match its tempo`}
-              </>
-            )}
+            {result.clipBpm === null
+              ? 'Tempo not detected in your clip.'
+              : result.tempoMatches === null
+                ? 'Tempo of your clip.'
+                : `${String(result.tempoMatches)} of ${String(result.tracks.length)} share your clip's tempo, or half or double it.`}
           </p>
+          <button type="button" className="btn btn--ghost" onClick={onReset}>
+            New search
+          </button>
         </div>
-        <button type="button" className="btn btn--ghost" onClick={onReset}>
-          New search
-        </button>
-      </header>
+      </aside>
 
-      <m.ol className="results__list" variants={list} initial="hidden" animate="show">
-        {result.tracks.map((track) => (
-          <TrackCard
-            key={track.id}
-            track={track}
-            current={currentTrackId === track.id}
-            playing={playing && currentTrackId === track.id}
-            onPlay={() => {
-              onPlay(track.id);
-            }}
-            spotify={actionsFor(track.id)}
-          />
-        ))}
-      </m.ol>
-
-      {result.footnote ? <p className="results__footnote">{result.footnote}</p> : null}
+      <div className="results__main">
+        <m.ol className="results__list" variants={list} initial="hidden" animate="show">
+          {result.tracks.map((track) => (
+            <TrackCard
+              key={track.id}
+              track={track}
+              current={currentTrackId === track.id}
+              playing={playing && currentTrackId === track.id}
+              onPlay={() => {
+                onPlay(track.id);
+              }}
+              spotify={actionsFor(track.id)}
+            />
+          ))}
+        </m.ol>
+        {result.footnote ? <p className="results__footnote">{result.footnote}</p> : null}
+      </div>
     </section>
   );
 }
