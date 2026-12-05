@@ -32,7 +32,7 @@ export function StyleSlider({ value, disabled, onChange }: StyleSliderProps) {
           onChange(event.currentTarget.valueAsNumber);
         }}
       />
-      <p id={`${id}-hint`} className="style-slider__hint">
+      <p id={`${id}-hint`} className="sr-only">
         Style follows overall sound and genre. Groove follows rhythm and feel, and copes better with
         a noisy mic.
       </p>

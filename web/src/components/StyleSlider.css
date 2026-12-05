@@ -17,12 +17,6 @@
   font-size: 12px;
 }
 
-.style-slider__hint {
-  color: var(--color-ash);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 .style-slider input[type='range'] {
   appearance: none;
   width: 100%;

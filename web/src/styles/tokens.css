@@ -15,7 +15,9 @@
   --color-acid-lime: #e4f222;
   --color-pulse-green: #27a644;
   --color-coral-red: #eb5757;
+  --color-signal-teal: #02b8cc;
   --color-iris-violet: #6366f1;
+  --color-lavender: #8b5cf6;
 
   --font-sans:
     'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -30,6 +32,7 @@
   --inset-border: inset 0 0 0 1px var(--color-graphite);
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 40%);
 
+  --header-height: 56px;
   --page-width: 1200px;
   --content-width: 760px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
