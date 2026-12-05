@@ -53,3 +53,44 @@ def test_same_batch_number_refused(embeat, tmp_path):
     select_tracks.select(str(embeat), str(out), n=100, min_year=2021)
     with pytest.raises(SystemExit):
         select_tracks.select(str(embeat), str(out), n=100, min_year=2000, append=str(out), batch=1)
+
+
+@pytest.fixture
+def skewed(tmp_path):
+    """Spotify-like popularity: most songs near zero, few hits. 2015-2024, 200k rows."""
+    import numpy as np
+    rng = np.random.default_rng(0)
+    n = 200_000
+    pop = np.clip(rng.exponential(0.06, n), 0, 1)
+    pop[rng.random(n) < 0.35] = 0.0                                  # many songs with no plays
+    d = tmp_path / "skewed"; d.mkdir()
+    pl.DataFrame({
+        "track_id": [f"t{i:07d}" for i in range(n)],
+        "isrc": [f"QZ{i:010d}" for i in range(n)],
+        "track_name": [f"Song {i}" for i in range(n)],
+        "album_name": ["Album"] * n,
+        "release_year": rng.integers(2015, 2025, n),
+        "popularity": pop,
+        "tempo": [120.0] * n,
+    }).write_parquet(d / "part-0.parquet")
+    return d
+
+
+def test_balanced_sample_covers_all_popularity_levels(skewed, tmp_path):
+    out = tmp_path / "tracks.parquet"
+    select_tracks.select(str(skewed), str(out), n=500, min_year=2015)          # batch 1: top songs
+    select_tracks.select(str(skewed), str(out), n=2000, min_year=2015, max_year=2024,
+                         append=str(out), batch=2, sample="balanced")
+    df = pl.read_parquet(out)
+    top, bal = df.filter(pl.col("batch") == 1), df.filter(pl.col("batch") == 2)
+    assert bal.height == 2000 and df["isrc"].n_unique() == df.height
+    # every row gets a within-year percentile; top songs sit near 1, the balanced sample spreads out
+    assert df["pop_pct_year"].null_count() == 0
+    assert top["pop_pct_year"].min() > 0.95
+    hist = (bal["pop_pct_year"] * 10).floor().clip(0, 9).value_counts()
+    assert bal["pop_pct_year"].quantile(0.1) < 0.3 and bal["pop_pct_year"].quantile(0.9) > 0.7
+    assert hist.height >= 6                                                     # many popularity levels present
+    # every year represented roughly equally
+    per_year = bal["release_year"].value_counts()["count"]
+    assert per_year.min() > 0.6 * per_year.max()
+    assert (tmp_path / "year_popularity_quantiles.parquet").exists()

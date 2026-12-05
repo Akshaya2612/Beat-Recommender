@@ -12,7 +12,7 @@ exec > >(tee -a "$LOG") 2>&1
 echo "installing packages..."
 pip install -q --no-cache-dir --root-user-action=ignore polars httpx azure-storage-blob huggingface_hub
 
-YEARS=(--min-year "${MIN_YEAR:-2021}")
+YEARS=(--min-year "${MIN_YEAR:-2021}" --sample "${SAMPLE:-top}")
 [ -n "${MAX_YEAR:-}" ] && YEARS+=(--max-year "$MAX_YEAR")
 
 if [ ! -f tracks.parquet ]; then

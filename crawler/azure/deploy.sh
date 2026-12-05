@@ -4,6 +4,8 @@
 # Optional: N_TRACKS (100000), MIN_YEAR (2021), MAX_YEAR, API_RATE (8, keep <= 10)
 # Add a batch to an existing crawl (keeps everything already crawled):
 #   APPEND_BATCH=2 MIN_YEAR=2000 MAX_YEAR=2020 CONTACT=you@uw.edu bash crawler/azure/deploy.sh
+# Popularity-balanced sample (hits AND flops), for popularity prediction:
+#   APPEND_BATCH=3 SAMPLE=balanced MIN_YEAR=2015 MAX_YEAR=2024 N_TRACKS=50000 CONTACT=... bash crawler/azure/deploy.sh
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 : "${CONTACT:?set CONTACT to your email, e.g. CONTACT=you@uw.edu bash crawler/azure/deploy.sh}"
@@ -24,7 +26,7 @@ az container create -g "$RG" -n "$ACI_NAME" -l "$LOC" \
   --secure-environment-variables AZURE_STORAGE_CONNECTION_STRING="$CONN" HF_TOKEN="$HF_TOKEN" \
   --environment-variables AZURE_CONTAINER="$BLOB_CONTAINER" CONTACT="$CONTACT" \
       N_TRACKS="${N_TRACKS:-100000}" MIN_YEAR="${MIN_YEAR:-2021}" MAX_YEAR="${MAX_YEAR:-}" \
-      APPEND_BATCH="${APPEND_BATCH:-}" API_RATE="${API_RATE:-8}" \
+      APPEND_BATCH="${APPEND_BATCH:-}" SAMPLE="${SAMPLE:-top}" API_RATE="${API_RATE:-8}" \
   --command-line "bash /mnt/work/run.sh" -o none
 
 echo "Started. Check progress with: bash crawler/azure/status.sh"

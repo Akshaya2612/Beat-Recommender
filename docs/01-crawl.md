@@ -107,6 +107,24 @@ again. When it finishes, `manifest.parquet` covers both batches (`batch` column)
 embedding job (`modal run --detach embed_modal.py`, which only embeds the new clips) and the notebook.
 Cost for ~100k more songs: under $1 of Azure compute, ~$5–6 of Modal for MERT, ~$1/month storage.
 
+## Popularity-balanced batch (for "will it be popular?")
+
+Batches selected by popularity only contain songs that already succeeded, so a model trained on them
+never sees songs that didn't. A balanced batch takes an equal number of songs from every
+(release year × popularity decile) cell, so hits and flops are both represented:
+
+```bash
+az container delete -g msis510 -n deezer-crawler --yes
+APPEND_BATCH=3 SAMPLE=balanced MIN_YEAR=2015 MAX_YEAR=2024 N_TRACKS=50000 \
+  CONTACT=you@uw.edu bash crawler/azure/deploy.sh
+```
+
+Every selection run also writes `pop_pct_year` for **all** songs (every batch): the song's popularity
+percentile among all Embeat songs from the same year (from a 1% sample; ties share the middle rank,
+so songs with no plays land around the 17th percentile). It ends up in `manifest.parquet`, and is the
+fair target for "top X% of its year". The per-year percentile table is saved as
+`year_popularity_quantiles.parquet` on the file share.
+
 ## Changing code while it runs
 
 ```bash

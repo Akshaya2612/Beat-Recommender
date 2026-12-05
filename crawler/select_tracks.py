@@ -10,11 +10,21 @@ Add a second batch (e.g. older songs) to an existing selection:
 The new batch skips every ISRC and track_id already selected, and the output
 holds both batches with a `batch` column (1, 2, ...).
 
+Popularity-balanced sample (songs from every popularity level, not only hits),
+for learning what makes a song popular:
+    python select_tracks.py --append tracks.parquet --batch 3 --sample balanced \
+        --min-year 2015 --max-year 2024 --n 50000 --out tracks.parquet
+
+Every output row also gets `pop_pct_year`: the song's popularity percentile among
+ALL Embeat songs released the same year (estimated from a 1% hash sample), so a
+2005 song and a 2024 song can be compared fairly.
+
 Needs HF_TOKEN in the environment, and the account must have accepted the
 dataset's terms on Hugging Face (it is gated).
 """
 import argparse
 import os
+from pathlib import Path
 
 import polars as pl
 
@@ -34,7 +44,47 @@ def download(data_dir):
     )
 
 
-def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, batch=1):
+def _collect(lf):
+    try:
+        return lf.collect(engine="streaming")
+    except TypeError:  # older polars
+        return lf.collect(streaming=True)
+
+
+def _hash_keep(per_mille, seed=7):
+    # deterministic pseudo-random subset: same songs on every run
+    return (pl.col("track_id").hash(seed=seed) % 1000) < per_mille
+
+
+def year_quantiles(data_dir, per_mille=10):
+    """Popularity percentiles 0..100 per release year, from a 1% sample of all songs."""
+    s = _collect(pl.scan_parquet(f"{data_dir}/**/*.parquet")
+                 .filter(_hash_keep(per_mille, seed=11) & pl.col("release_year").is_not_null())
+                 .select("release_year", "popularity"))
+    return (s.group_by("release_year")
+             .agg([pl.col("popularity").quantile(i / 100, interpolation="linear").alias(f"q{i}") for i in range(101)]
+                  + [pl.len().alias("n_sampled")])
+             .sort("release_year"))
+
+
+def add_year_percentile(df, quant):
+    """pop_pct_year in [0, 1]: where the song ranks among same-year songs (mid-rank for ties)."""
+    import numpy as np
+    qcols = [f"q{i}" for i in range(101)]
+    table = {r["release_year"]: np.array([r[c] for c in qcols], dtype=float) for r in quant.iter_rows(named=True)}
+    pct = []
+    for y, p in zip(df["release_year"].to_list(), df["popularity"].to_list()):
+        q = table.get(y)
+        if q is None or p is None:
+            pct.append(None)
+            continue
+        lo, hi = np.searchsorted(q, p, side="left"), np.searchsorted(q, p, side="right")
+        pct.append(float((lo + hi - 1) / 2) / 100)     # mid-rank: ties (e.g. many 0-play songs) share the middle
+    return df.with_columns(pl.Series("pop_pct_year", pct, dtype=pl.Float64).clip(0, 1))
+
+
+def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, batch=1,
+           sample="top", keep_per_mille=50):
     existing = None
     if append:
         existing = pl.read_parquet(append)
@@ -59,23 +109,39 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
     if existing is not None:   # never re-select a recording we already have
         lf = lf.filter(~pl.col("isrc").is_in(existing["isrc"].implode())
                        & ~pl.col("track_id").is_in(existing["track_id"].implode()))
-    # top_k keeps memory small (no full sort of millions of rows); take extra
-    # rows so we still have n after removing duplicate ISRCs.
-    lf = lf.top_k(int(n * 1.5), by="popularity")
-    try:
-        df = lf.collect(engine="streaming")
-    except TypeError:  # older polars
-        df = lf.collect(streaming=True)
-    df = (
-        df.sort(["popularity", "track_id"], descending=[True, False])
-        .unique(subset="isrc", keep="first", maintain_order=True)
-        .head(n)
-        .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch"))
-    )
+    if sample == "balanced":
+        # Equal numbers of songs from every (year, popularity decile) cell. A hash
+        # subset keeps memory small; deciles are within each year.
+        df = _collect(lf.filter(_hash_keep(keep_per_mille)))
+        df = (df.sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
+                .with_columns(((pl.col("popularity").rank("ordinal").over("release_year") - 1)
+                               / pl.len().over("release_year") * 10).floor().clip(0, 9)
+                              .cast(pl.Int8).alias("pop_decile"),
+                              pl.col("track_id").hash(seed=3).alias("_h")))
+        years = df["release_year"].n_unique()
+        per_cell = max(1, -(-n // (years * 10)))          # ceiling division
+        df = (df.sort("_h").group_by(["release_year", "pop_decile"], maintain_order=True)
+                .head(per_cell).sort("_h").head(n).drop("_h", "pop_decile")
+                .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
+    else:
+        # top_k keeps memory small (no full sort of millions of rows); take extra
+        # rows so we still have n after removing duplicate ISRCs.
+        df = _collect(lf.top_k(int(n * 1.5), by="popularity"))
+        df = (
+            df.sort(["popularity", "track_id"], descending=[True, False])
+            .unique(subset="isrc", keep="first", maintain_order=True)
+            .head(n)
+            .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch"))
+        )
 
     new = df
     if existing is not None:
+        existing = existing.drop([c for c in ("pop_pct_year",) if c in existing.columns])
         df = pl.concat([existing, df.select(existing.columns)], how="vertical_relaxed")
+    quant = year_quantiles(data_dir)
+    quant.write_parquet(Path(out).with_name("year_popularity_quantiles.parquet"))
+    df = add_year_percentile(df, quant)
+    new = add_year_percentile(new, quant)
     df.write_parquet(out)
 
     lines = [
@@ -83,6 +149,8 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
         f"batch {batch} popularity range: {new['popularity'].max():.2f} .. {new['popularity'].min():.2f}",
         f"batch {batch} release years: {dict(new['release_year'].value_counts(sort=True).iter_rows())}",
         f"batch {batch} share with null tempo: {new['tempo'].is_null().mean():.1%}",
+        f"batch {batch} popularity percentile within year: median {new['pop_pct_year'].median():.2f}, "
+        f"deciles {[round(float(new['pop_pct_year'].quantile(q)), 2) for q in (0.1, 0.5, 0.9)]}",
     ]
     print("\n".join(lines))
     return lines
@@ -95,11 +163,13 @@ def main():
     p.add_argument("--max-year", type=int, default=None)
     p.add_argument("--append", default=None, help="existing tracks.parquet to add a batch to")
     p.add_argument("--batch", type=int, default=1)
+    p.add_argument("--sample", choices=["top", "balanced"], default="top",
+                   help="top: most popular songs; balanced: equal songs per year x popularity decile")
     p.add_argument("--out", default="tracks.parquet")
     p.add_argument("--data-dir", default="embeat_raw")
     a = p.parse_args()
     download(a.data_dir)
-    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch)
+    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample)
 
 
 if __name__ == "__main__":
