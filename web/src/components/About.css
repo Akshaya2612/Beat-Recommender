@@ -2,9 +2,10 @@
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
-  min-height: calc(100dvh - var(--header-height));
-  padding: 96px 24px 64px;
-  scroll-margin-top: 56px;
+  display: grid;
+  align-content: center; /* centered in the screen once scrolled into view */
+  min-height: 100dvh;
+  padding: 64px 24px;
 }
 
 .about__title {
