@@ -1,9 +1,7 @@
 .record-button {
-  --swirl: 7s;
-  --ripple: 3.2s;
+  --ripple: 3s;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: grid;
   place-items: center;
   width: 25%;
@@ -16,57 +14,49 @@
 }
 
 /*
- * A drop of colored water: a deep base, blobs of teal, iris and lavender swirling inside,
- * a glossy highlight, a slow wobble of the outline, and rings that spread out like ripples.
- * The icon stays white the whole time.
+ * Just the mic icon. A drop of water keeps falling on it: two soft teal and iris discs spread
+ * out from the icon like ripples and fade. The icon itself never changes size.
  */
 .record-button--primary,
 .record-button--recording {
   color: var(--color-paper);
-  background: color-mix(in srgb, var(--color-iris-violet) 72%, #000);
-  box-shadow:
-    0 0 0 0 rgb(99 102 241 / 50%),
-    0 0 0 0 rgb(2 184 204 / 35%),
-    inset 0 5px 10px rgb(255 255 255 / 28%),
-    inset 0 -8px 16px rgb(8 9 10 / 35%);
-  animation:
-    ripple var(--ripple) ease-out infinite,
-    wobble 7s ease-in-out infinite;
+  background: transparent;
 }
 
 .record-button--primary::before,
-.record-button--recording::before {
-  content: '';
-  position: absolute;
-  inset: -35%;
-  z-index: -1;
-  background:
-    radial-gradient(closest-side at 28% 30%, rgb(2 184 204 / 60%), transparent),
-    radial-gradient(closest-side at 72% 38%, rgb(139 92 246 / 95%), transparent),
-    radial-gradient(closest-side at 50% 78%, rgb(2 184 204 / 45%), transparent),
-    radial-gradient(closest-side at 62% 62%, rgb(99 102 241 / 90%), transparent);
-  filter: blur(8px);
-  animation: swirl var(--swirl) linear infinite;
-}
-
+.record-button--recording::before,
 .record-button--primary::after,
 .record-button--recording::after {
   content: '';
   position: absolute;
-  top: 9%;
-  left: 14%;
+  inset: 0;
   z-index: -1;
-  width: 46%;
-  height: 28%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 45%), transparent);
-  rotate: -25deg;
+  background: radial-gradient(
+    closest-side,
+    rgb(2 184 204 / 55%) 40%,
+    rgb(2 184 204 / 20%) 75%,
+    transparent
+  );
+  filter: blur(1.5px);
+  opacity: 0;
+  animation: ring var(--ripple) ease-out infinite;
 }
 
-/* While recording the same drop moves faster and ripples more often. */
+.record-button--primary::after,
+.record-button--recording::after {
+  background: radial-gradient(
+    closest-side,
+    rgb(99 102 241 / 55%) 40%,
+    rgb(99 102 241 / 20%) 75%,
+    transparent
+  );
+  animation-delay: calc(var(--ripple) / 3);
+}
+
+/* While recording the drops fall faster. */
 .record-button--recording {
-  --swirl: 2.6s;
-  --ripple: 1.5s;
+  --ripple: 1.3s;
 }
 
 .record-button--quiet {
@@ -79,53 +69,24 @@
   opacity: 0.45;
 }
 
-@keyframes swirl {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes wobble {
-  0%,
-  100% {
-    border-radius: 50%;
-  }
-  25% {
-    border-radius: 52% 48% 47% 53% / 49% 54% 46% 51%;
-  }
-  50% {
-    border-radius: 47% 53% 54% 46% / 53% 47% 53% 47%;
-  }
-  75% {
-    border-radius: 51% 49% 46% 54% / 47% 52% 48% 53%;
-  }
-}
-
-@keyframes ripple {
+@keyframes ring {
   0% {
-    box-shadow:
-      0 0 0 0 rgb(99 102 241 / 50%),
-      0 0 0 0 rgb(2 184 204 / 35%),
-      inset 0 5px 10px rgb(255 255 255 / 28%),
-      inset 0 -8px 16px rgb(8 9 10 / 35%);
+    opacity: 0.8;
+    transform: scale(0.5);
   }
   100% {
-    box-shadow:
-      0 0 0 22px rgb(99 102 241 / 0%),
-      0 0 0 44px rgb(2 184 204 / 0%),
-      inset 0 5px 10px rgb(255 255 255 / 28%),
-      inset 0 -8px 16px rgb(8 9 10 / 35%);
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .record-button--primary,
-  .record-button--recording {
-    animation: none;
-  }
-
+  .record-button--recording,
   .record-button--primary::before,
-  .record-button--recording::before {
+  .record-button--recording::before,
+  .record-button--primary::after,
+  .record-button--recording::after {
     animation: none;
   }
 }
