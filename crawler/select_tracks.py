@@ -83,8 +83,16 @@ def add_year_percentile(df, quant):
     return df.with_columns(pl.Series("pop_pct_year", pct, dtype=pl.Float64).clip(0, 1))
 
 
+def read_ids(path):
+    """track_ids from a .csv or .parquet file with a track_id column (other columns are ignored)."""
+    df = pl.read_parquet(path) if str(path).endswith(".parquet") else pl.read_csv(path, infer_schema_length=0)
+    if "track_id" not in df.columns:
+        raise SystemExit(f"{path} needs a track_id column; it has {df.columns}")
+    return df["track_id"].drop_nulls().cast(pl.Utf8).str.strip_chars().unique()
+
+
 def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, batch=1,
-           sample="top", keep_per_mille=50):
+           sample="top", keep_per_mille=50, ids=None):
     existing = None
     if append:
         existing = pl.read_parquet(append)
@@ -93,23 +101,33 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
         if batch in set(existing["batch"].to_list()):
             raise SystemExit(f"batch {batch} is already in {append}; pick a new --batch number")
 
-    year = pl.col("release_year") >= min_year
-    if max_year is not None:
-        year = year & (pl.col("release_year") <= max_year)
-    lf = (
-        pl.scan_parquet(f"{data_dir}/**/*.parquet")
-        .filter(
-            year
-            & pl.col("isrc").is_not_null()
-            & (pl.col("isrc").str.len_chars() == 12)
-            & ~pl.col("track_name").str.contains(REISSUE)
-            & ~pl.col("album_name").str.contains(REISSUE)
+    valid_isrc = pl.col("isrc").is_not_null() & (pl.col("isrc").str.len_chars() == 12)
+    if ids is not None:
+        # an explicit list (e.g. songs that have a MIDI file): any year, remasters allowed
+        wanted = read_ids(ids)
+        print(f"{ids}: {wanted.len():,} track_ids requested")
+        lf = pl.scan_parquet(f"{data_dir}/**/*.parquet").filter(
+            pl.col("track_id").is_in(wanted.implode()) & valid_isrc)
+    else:
+        year = pl.col("release_year") >= min_year
+        if max_year is not None:
+            year = year & (pl.col("release_year") <= max_year)
+        lf = (
+            pl.scan_parquet(f"{data_dir}/**/*.parquet")
+            .filter(
+                year
+                & valid_isrc
+                & ~pl.col("track_name").str.contains(REISSUE)
+                & ~pl.col("album_name").str.contains(REISSUE)
+            )
         )
-    )
     if existing is not None:   # never re-select a recording we already have
         lf = lf.filter(~pl.col("isrc").is_in(existing["isrc"].implode())
                        & ~pl.col("track_id").is_in(existing["track_id"].implode()))
-    if sample == "balanced":
+    if ids is not None:
+        df = (_collect(lf).sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
+                .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
+    elif sample == "balanced":
         # Equal numbers of songs from every (year, popularity decile) cell. A hash
         # subset keeps memory small; deciles are within each year.
         df = _collect(lf.filter(_hash_keep(keep_per_mille)))
@@ -167,9 +185,11 @@ def main():
                    help="top: most popular songs; balanced: equal songs per year x popularity decile")
     p.add_argument("--out", default="tracks.parquet")
     p.add_argument("--data-dir", default="embeat_raw")
+    p.add_argument("--ids", default=None,
+                   help="csv/parquet with a track_id column: select exactly these songs (any year)")
     a = p.parse_args()
     download(a.data_dir)
-    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample)
+    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample, ids=a.ids)
 
 
 if __name__ == "__main__":

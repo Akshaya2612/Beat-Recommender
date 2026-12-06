@@ -6,6 +6,8 @@
 #   APPEND_BATCH=2 MIN_YEAR=2000 MAX_YEAR=2020 CONTACT=you@uw.edu bash crawler/azure/deploy.sh
 # Popularity-balanced sample (hits AND flops), for popularity prediction:
 #   APPEND_BATCH=3 SAMPLE=balanced MIN_YEAR=2015 MAX_YEAR=2024 N_TRACKS=50000 CONTACT=... bash crawler/azure/deploy.sh
+# Exact list of songs (e.g. ones with MIDI files), after uploading midi_ids.csv to the file share:
+#   APPEND_BATCH=4 IDS_FILE=midi_ids.csv CONTACT=... bash crawler/azure/deploy.sh
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 : "${CONTACT:?set CONTACT to your email, e.g. CONTACT=you@uw.edu bash crawler/azure/deploy.sh}"
@@ -27,6 +29,7 @@ az container create -g "$RG" -n "$ACI_NAME" -l "$LOC" \
   --environment-variables AZURE_CONTAINER="$BLOB_CONTAINER" CONTACT="$CONTACT" \
       N_TRACKS="${N_TRACKS:-100000}" MIN_YEAR="${MIN_YEAR:-2021}" MAX_YEAR="${MAX_YEAR:-}" \
       APPEND_BATCH="${APPEND_BATCH:-}" SAMPLE="${SAMPLE:-top}" API_RATE="${API_RATE:-8}" \
+      IDS_FILE="${IDS_FILE:-}" \
   --command-line "bash /mnt/work/run.sh" -o none
 
 echo "Started. Check progress with: bash crawler/azure/status.sh"

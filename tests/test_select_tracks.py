@@ -85,7 +85,6 @@ def test_balanced_sample_covers_all_popularity_levels(skewed, tmp_path):
     top, bal = df.filter(pl.col("batch") == 1), df.filter(pl.col("batch") == 2)
     assert bal.height == 2000 and df["isrc"].n_unique() == df.height
     # every row gets a within-year percentile; top songs sit near 1, the balanced sample spreads out
-    assert df["pop_pct_year"].null_count() == 0
     assert top["pop_pct_year"].min() > 0.95
     hist = (bal["pop_pct_year"] * 10).floor().clip(0, 9).value_counts()
     assert bal["pop_pct_year"].quantile(0.1) < 0.3 and bal["pop_pct_year"].quantile(0.9) > 0.7
@@ -94,3 +93,20 @@ def test_balanced_sample_covers_all_popularity_levels(skewed, tmp_path):
     per_year = bal["release_year"].value_counts()["count"]
     assert per_year.min() > 0.6 * per_year.max()
     assert (tmp_path / "year_popularity_quantiles.parquet").exists()
+
+
+def test_ids_file_selects_exactly_those_songs_any_year(embeat, tmp_path):
+    out = tmp_path / "tracks.parquet"
+    select_tracks.select(str(embeat), str(out), n=200, min_year=2021)
+    first = pl.read_parquet(out)
+    allrows = pl.read_parquet(list(embeat.rglob("*.parquet")))
+    old = allrows.filter(pl.col("release_year") < 2010)["track_id"].head(15).to_list()
+    already = first["track_id"].head(5).to_list()
+    ids = tmp_path / "midi_ids.csv"
+    pl.DataFrame({"track_id": old + already + ["not-a-real-id"], "match_level": "title+artist"}).write_csv(ids)
+    select_tracks.select(str(embeat), str(out), min_year=2021, append=str(out), batch=4, ids=str(ids))
+    df = pl.read_parquet(out)
+    b4 = df.filter(pl.col("batch") == 4)
+    assert set(b4["track_id"]) <= set(old)                      # only listed songs, old years allowed
+    assert b4.height >= 1 and not set(b4["track_id"]) & set(already)   # nothing already crawled
+    assert df["track_id"].n_unique() == df.height

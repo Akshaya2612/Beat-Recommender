@@ -14,6 +14,8 @@ pip install -q --no-cache-dir --root-user-action=ignore polars httpx azure-stora
 
 YEARS=(--min-year "${MIN_YEAR:-2021}" --sample "${SAMPLE:-top}")
 [ -n "${MAX_YEAR:-}" ] && YEARS+=(--max-year "$MAX_YEAR")
+# IDS_FILE: a csv/parquet with a track_id column, uploaded to the file share (e.g. MIDI-linked songs)
+[ -n "${IDS_FILE:-}" ] && YEARS+=(--ids "$WORK/$IDS_FILE")
 
 if [ ! -f tracks.parquet ]; then
   echo "selecting tracks (downloads ~9.5 GB once)..."
