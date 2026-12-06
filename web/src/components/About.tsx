@@ -29,8 +29,8 @@ export function About() {
         <m.div variants={rise}>
           <h3>A class project</h3>
           <p>
-            Built for Intro to Machine Learning (UW MSIS 510). It is non-commercial research and
-            education work, not a product.
+            Built for Fundamentals of Machine Learning (UW MSIS 510). It is non-commercial research
+            and education work, not a product.
           </p>
         </m.div>
         <m.div variants={rise}>

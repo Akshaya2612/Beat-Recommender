@@ -83,7 +83,7 @@ export function Landing({ recorder, clip, searching, failure, ...actions }: Land
           <Words text="Find more like it." />
         </h1>
         <m.p className="landing__lede" variants={rise}>
-          Play a song near your mic or upload a clip. We match the sound itself, not the title.
+          Play a song near your mic or upload a clip. We'll do the rest.
         </m.p>
       </div>
 
