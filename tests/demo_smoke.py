@@ -32,13 +32,13 @@ import app  # noqa: E402
 print("slider visible:", app.STYLE is not None, "| default groove weight:", round(1 - app.ALPHA, 2))
 for f in sys.argv[1:]:
     html_out, q = app.search(f, 1 - app.ALPHA)
-    titles = re.findall(r"<b>\d+\. ([^<]+)</b>", html_out)
+    titles = re.findall(r"br-card__title", html_out)
     bpm = re.search(r"Your clip: <b>~(\d+) BPM", html_out)
     print(f"{os.path.basename(f):16s} -> {len(titles)} results | clip BPM: {bpm.group(1) if bpm else 'n/a'} | "
           f"✓ badges: {html_out.count('✓')}")
     if q is not None and app.STYLE is not None:
-        a = re.findall(r"<b>\d+\. ([^<]+)</b>", app.rerank(q, 0.0))
-        b = re.findall(r"<b>\d+\. ([^<]+)</b>", app.rerank(q, 1.0))
+        a = re.findall(r"</em> ([^<]+)</b>", app.rerank(q, 0.0))
+        b = re.findall(r"</em> ([^<]+)</b>", app.rerank(q, 1.0))
         print(f"{'':16s}    slider all-style vs all-groove: {len(set(a) & set(b))}/10 songs in common")
 print(app.search(None, 0.5)[0])
 

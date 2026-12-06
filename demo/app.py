@@ -145,6 +145,11 @@ def query_vectors(data: bytes):
 
 
 # ------------------------------------------------------------------ render
+# The HTML below is also read by the web app in hit-radar (web/src/lib/parseResults.ts), so its
+# shape is a contract: each card is <div> > <div> > [left <div>, right <div>] + <iframe>; the left
+# <div> holds one <b> "N. title" and exactly two <span>s (artist, "genre · year"); the right <div>
+# holds "NNN BPM", "✓ same tempo|half-time|double-time" and "similarity 0.83". The summary keeps
+# "~NNN BPM" and "n/10 matches share", and the footnote stays a top-level <p>. Restyle with classes.
 def tempo_relation(q, t, tol=0.08):
     if not q or not t or np.isnan(t):
         return None
@@ -159,23 +164,26 @@ def card(row, score, rank, q_bpm):
     meta = [html.escape(str(row.get("genre") or ""))]
     if row.get("release_year"):
         meta.append(str(row["release_year"]))
-    bpm = ""
+    side = ""
     if row.get("tempo"):
         rel = tempo_relation(q_bpm, row["tempo"])
-        badge = (f" <span style='background:#2e7d3233;border-radius:6px;padding:0 6px'>✓ {rel}</span>"
-                 if rel else "")
-        bpm = f"<b>{row['tempo']:.0f} BPM</b>{badge}"
+        side = f"<b class='br-badge br-mono'>{row['tempo']:.0f} BPM</b>"
+        if rel:
+            side += f" <span class='br-badge br-badge--green'>✓ {rel}</span>"
+    fill = max(0.0, min(1.0, float(score))) * 100
     embed = f"https://open.spotify.com/embed/track/{html.escape(str(row['track_id']))}"
     return f"""
-    <div style="border:1px solid #8884;border-radius:12px;padding:10px 12px;margin:8px 0">
-      <div style="display:flex;justify-content:space-between;gap:8px">
-        <div><b>{rank}. {name}</b><br><span style="opacity:.75">{artist}</span>
-             <br><span style="opacity:.6;font-size:.9em">{' · '.join(m for m in meta if m)}</span></div>
-        <div style="text-align:right;font-size:.9em;white-space:nowrap">{bpm}<br>
-             <span style="opacity:.7">similarity {score:.2f}</span></div>
+    <div class="br-card">
+      <div class="br-card__row">
+        <div class="br-card__info"><b class="br-card__title"><em class="br-mono br-card__rank">{rank:02d}.</em> {name}</b>
+          <span class="br-card__artist">{artist}</span>
+          <span class="br-card__meta">{' · '.join(m for m in meta if m)}</span></div>
+        <div class="br-card__side"><div class="br-card__badges">{side}</div>
+          <div class="br-card__match"><span class="br-mono br-card__score">similarity {score:.2f}</span>
+            <i class="br-bar"><i style="width:{fill:.0f}%"></i></i></div></div>
       </div>
       <iframe src="{embed}" width="100%" height="80" frameborder="0" loading="lazy"
-              allow="encrypted-media" style="margin-top:6px;border-radius:8px"></iframe>
+              allow="encrypted-media" class="br-card__player"></iframe>
     </div>"""
 
 
@@ -195,22 +203,30 @@ def render(q, groove_weight):
     bpm = q["bpm"]
     matched = sum(1 for i in ids if tempo_relation(bpm, TEMPO[i]))
     used = "1 ten-second slice" if q["n_slices"] == 1 else f"{q['n_slices']} ten-second slices"
-    head_html = (f"<div style='font-size:1.1em'>Your clip: <b>~{bpm:.0f} BPM</b> · "
-                 f"{matched}/{TOP_K} matches share its tempo (or half/double)</div>" if bpm
-                 else "<div>Your clip: tempo not detected</div>")
+    if bpm:
+        summary = (f"<div class='br-summary'><div class='br-summary__bpm'>Your clip: <b>~{bpm:.0f} BPM</b></div>"
+                   f"<div class='br-summary__sub'>{matched}/{TOP_K} matches share its tempo (or half/double)</div></div>")
+    else:
+        summary = ("<div class='br-summary'><div class='br-summary__bpm'>Your clip</div>"
+                   "<div class='br-summary__sub'>tempo not detected</div></div>")
     mix = (f" · mix: {100 - round(100 * groove_weight)}% style / {round(100 * groove_weight)}% groove"
            if q["style"] is not None else "")
-    header = head_html + f"<p style='opacity:.65'>Matched {used} against {index.ntotal:,} songs{mix}.</p>"
-    return header + "".join(card(ROWS[i], float(s), r + 1, bpm) for r, (i, s) in enumerate(zip(ids, scores)))
+    note = f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}.</p>"
+    cards = "".join(card(ROWS[i], float(s), r + 1, bpm) for r, (i, s) in enumerate(zip(ids, scores)))
+    return summary + note + cards
+
+
+def message(text):
+    return f"<p class='br-message'>{text}</p>"
 
 
 def search(audio_path, groove_weight):
     if not audio_path:
-        return "<p>Record or upload a clip first.</p>", None
+        return message("Record or upload a clip first."), None
     q, seconds = query_vectors(Path(audio_path).read_bytes())
     if q is None:
-        return (f"<p>That clip is {seconds:.1f} s. Record at least {MIN_SECONDS} seconds "
-                f"(10–15 is best).</p>"), None
+        return message(f"That clip is {seconds:.1f} s. Record at least {MIN_SECONDS} seconds "
+                       f"(10–15 is best)."), None
     return render(q, groove_weight), q
 
 
@@ -221,16 +237,179 @@ def rerank(q, groove_weight):
 
 
 # ---------------------------------------------------------------------- UI
-with gr.Blocks(title="Beat Recommender") as demo:
-    gr.Markdown("# Beat Recommender\nPlay a song near your mic (10–15 seconds) or upload a file, "
-                "and find songs that **sound** alike, from audio alone.")
-    audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Your clip")
-    slider = gr.Slider(0, 1, value=round(1 - ALPHA, 2), step=0.05, visible=STYLE is not None,
-                       label="Style ◀──▶ Groove",
-                       info="Left: overall sound and genre. Right: rhythm and feel (tempo-driven, "
-                            "more robust to mic noise). Starts at the mix chosen on validation data.")
-    go = gr.Button("Find similar songs", variant="primary")
+# Dark look shared with the web app in hit-radar: near-black surfaces, hairline borders, Inter, and
+# a teal-iris-lavender accent. Light and dark values are the same, so the Space is always dark.
+INK, FOG, ASH, GRAPHITE, CARBON, VOID = "#d0d6e0", "#8a8f98", "#62666d", "#23252a", "#0f1011", "#08090a"
+
+
+def _both(**kw):
+    out = {}
+    for k, v in kw.items():
+        out[k] = v
+        out[k + "_dark"] = v
+    return out
+
+
+THEME = gr.themes.Base(
+    font=[gr.themes.GoogleFont("Inter"), "ui-sans-serif", "system-ui", "sans-serif"],
+    font_mono=["ui-monospace", "JetBrains Mono", "SFMono-Regular", "Menlo", "monospace"],
+    radius_size=gr.themes.sizes.radius_md,
+).set(**_both(
+    body_background_fill=VOID, body_text_color=INK, body_text_color_subdued=FOG,
+    background_fill_primary=VOID, background_fill_secondary=CARBON,
+    block_background_fill=CARBON, block_border_color=GRAPHITE, block_border_width="1px",
+    block_label_background_fill=CARBON, block_label_text_color=FOG, block_title_text_color=INK,
+    block_shadow="none", panel_background_fill=VOID,
+    border_color_primary=GRAPHITE, input_background_fill=CARBON, input_border_color=GRAPHITE,
+    button_primary_background_fill="#4f46e5", button_primary_background_fill_hover="#5b54f0",
+    button_primary_text_color="#ffffff", button_primary_border_color="transparent",
+    button_secondary_background_fill="transparent", button_secondary_text_color=INK,
+    button_secondary_border_color=GRAPHITE,
+    slider_color="#ffffff", color_accent_soft="#6366f133", link_text_color=INK,
+))
+
+CSS = """
+:root { --br-void:#08090a; --br-carbon:#0f1011; --br-obsidian:#161718; --br-graphite:#23252a;
+  --br-smoke:#383b3f; --br-ash:#62666d; --br-fog:#8a8f98; --br-mist:#d0d6e0; --br-paper:#fff;
+  --br-teal:#02b8cc; --br-iris:#6366f1; --br-lav:#8b5cf6; --br-green:#27a644; }
+.gradio-container { max-width: 1200px !important; margin: 0 auto !important; overflow-x: clip; }
+footer { display: none !important; }
+.br-mono { font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, monospace; letter-spacing: -0.013em; font-style: normal; }
+
+/* header */
+.br-top { display:flex; justify-content:space-between; align-items:center; padding: 8px 0 24px; }
+.br-brand { display:flex; gap:10px; align-items:center; color: var(--br-paper); font-weight: 510; font-size: 15px; }
+.br-brand svg { display:block; }
+.br-top a { color: var(--br-fog); font-size: 13px; text-decoration: none; }
+.br-top a:hover { color: var(--br-paper); }
+
+/* hero */
+.br-hero h1 { color: var(--br-paper); font-size: clamp(40px, 6vw, 64px); font-weight: 510; line-height: 1.05;
+  letter-spacing: -0.03em; margin: 24px 0 16px; }
+.br-hero p { color: var(--br-fog); font-size: 17px; margin: 0 0 8px; }
+
+/* ring */
+.br-ring-wrap { position: relative; display: grid; place-items: center; min-height: 380px; overflow: hidden; }
+.br-glow { position:absolute; width: 420px; height: 420px; border-radius: 50%;
+  background: radial-gradient(circle, #6366f12e 0%, #02b8cc1a 40%, transparent 70%); filter: blur(8px); }
+.br-ring { position: relative; width: 320px; height: 320px; animation: br-spin 60s linear infinite; }
+.br-core { position: absolute; width: 72px; height: 72px; border-radius: 50%; display:grid; place-items:center;
+  background: radial-gradient(circle, #02b8cc33, transparent 70%); color: var(--br-fog); }
+@keyframes br-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .br-ring, #br-go { animation: none !important; } }
+
+/* controls */
+#br-go { background-image: linear-gradient(110deg, #01717d 0%, #4f46e5 33%, #6f45c8 66%, #01717d 100%) !important;
+  background-size: 200% 100% !important; animation: br-flow 10s linear infinite; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%) !important; font-weight: 510; letter-spacing: -0.011em; }
+#br-go:hover { filter: brightness(1.08); }
+@keyframes br-flow { to { background-position: 200% 0; } }
+#br-slider input[type=range] { accent-color: var(--br-paper); }
+
+/* results */
+.br-summary { display:flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 8px 0 4px; }
+.br-summary__bpm { color: var(--br-paper); font-size: 24px; letter-spacing: -0.012em; }
+.br-summary__bpm b { font-weight: 510; }
+.br-summary__sub { color: var(--br-fog); font-size: 14px; }
+.br-note, .br-message { color: var(--br-ash); font-size: 13px; margin: 0 0 16px; }
+.br-message { color: var(--br-fog); font-size: 15px; }
+.br-card { background: var(--br-carbon); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--br-graphite);
+  padding: 14px 16px; margin: 10px 0; transition: background-color .2s; }
+.br-card:hover { background: var(--br-obsidian); }
+.br-card__row { display:flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.br-card__info { min-width: 0; }
+.br-card__title { display:block; color: var(--br-paper); font-size: 16px; font-weight: 510; letter-spacing: -0.011em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-card__rank { color: var(--br-ash); font-size: 12px; font-weight: 400; margin-right: 6px; }
+.br-card__artist { display:block; color: var(--br-fog); font-size: 14px; }
+.br-card__meta { display:inline-block; margin-top: 8px; color: var(--br-fog); font-size: 12px; line-height: 20px;
+  background: rgb(255 255 255 / 5%); border-radius: 4px; padding: 0 6px; }
+.br-card__meta:empty { display: none; }
+.br-card__side { display:grid; gap: 10px; justify-items: end; white-space: nowrap; }
+.br-card__badges { display:flex; gap: 8px; }
+.br-badge { display:inline-flex; align-items:center; border-radius: 4px; background: rgb(255 255 255 / 5%);
+  color: var(--br-fog); padding: 0 6px; font-size: 12px; line-height: 20px; font-weight: 400; }
+.br-badge--green { background: rgb(39 166 68 / 15%); color: var(--br-green); }
+.br-card__match { display:flex; align-items:center; gap: 8px; }
+.br-card__score { color: var(--br-mist); font-size: 12px; }
+.br-bar { display:block; width: 72px; height: 4px; border-radius: 9999px; background: var(--br-graphite); overflow:hidden; }
+.br-bar > i { display:block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--br-teal), var(--br-iris), var(--br-lav)); }
+.br-card__player { margin-top: 12px; border-radius: 12px; border: 0; }
+
+/* about */
+.br-about { margin-top: 64px; padding-top: 8px; }
+.br-about h2 { color: var(--br-paper); font-size: 28px; font-weight: 400; letter-spacing: -0.012em; margin: 0 0 24px; }
+.br-about__grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; }
+.br-about__grid div { border-top: 1px solid var(--br-graphite); padding-top: 16px; }
+.br-about h3 { color: var(--br-paper); font-size: 15px; font-weight: 510; margin: 0 0 8px; }
+.br-about p { color: var(--br-fog); font-size: 15px; line-height: 1.6; margin: 0; }
+.br-foot { color: var(--br-ash); font-size: 12px; margin: 32px 0 16px; }
+@media (max-width: 640px) {
+  .br-ring-wrap { min-height: 260px; }
+  .br-ring { width: 220px; height: 220px; }
+  .br-glow { width: 300px; height: 300px; }
+  .br-card__row { flex-direction: column; gap: 8px; }
+  .br-card__side { justify-items: start; }
+  .br-card__title { white-space: normal; }
+}
+.br-foot a { color: var(--br-fog); }
+"""
+
+LOGO = ("<svg width='18' height='18' viewBox='0 0 18 18' aria-hidden='true'>"
+        "<rect x='1' y='7' width='2' height='4' rx='1' fill='#02b8cc'/><rect x='5' y='4' width='2' height='10' rx='1' fill='#6366f1'/>"
+        "<rect x='9' y='1' width='2' height='16' rx='1' fill='#fff'/><rect x='13' y='5' width='2' height='8' rx='1' fill='#8b5cf6'/></svg>")
+MIC = ("<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' aria-hidden='true'>"
+       "<rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg>")
+
+HEADER = (f"<div class='br-top'><div class='br-brand'>{LOGO}<span>Beat Recommender</span></div>"
+          "<a href='https://github.com/Akshaya2612/Beat-Recommender' target='_blank' rel='noopener'>GitHub</a></div>")
+HERO = ("<div class='br-hero'><h1>Hear it.<br>Find more like it.</h1>"
+        "<p>Play a song near your mic for 10–15 seconds, or upload a clip. "
+        "We match it on sound alone.</p></div>")
+def _ring_svg(n=96):
+    """Tick marks on a circle, colored teal -> iris -> lavender, a quiet nod to the web app's visualizer."""
+    import math
+    ticks = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        length = 14 + 8 * (0.5 + 0.5 * math.sin(3 * a)) * (0.6 + 0.4 * math.cos(7 * a))
+        r0, r1 = 128, 128 + length
+        x0, y0, x1, y1 = (160 + r * f for r in (r0, r1) for f in (math.cos(a), math.sin(a)))
+        ticks.append(f"<line x1='{x0:.1f}' y1='{y0:.1f}' x2='{x1:.1f}' y2='{y1:.1f}'/>")
+    return ("<svg class='br-ring' viewBox='0 0 320 320' aria-hidden='true'><defs>"
+            "<linearGradient id='br-g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#02b8cc'/>"
+            "<stop offset='.55' stop-color='#6366f1'/><stop offset='1' stop-color='#8b5cf6'/></linearGradient></defs>"
+            f"<g stroke='url(#br-g)' stroke-width='3.2' stroke-linecap='round' opacity='.9'>{''.join(ticks)}</g></svg>")
+
+
+RING = (f"<div class='br-ring-wrap' aria-hidden='true'><div class='br-glow'></div>{_ring_svg()}"
+        f"<div class='br-core'>{MIC}</div></div>")
+ABOUT = f"""<section class='br-about'><h2>About this project</h2><div class='br-about__grid'>
+  <div><h3>A class project</h3><p>Built for Fundamentals of Machine Learning (UW MSIS 510).
+     Non-commercial research and education work, not a product.</p></div>
+  <div><h3>How it matches</h3><p>MERT audio embeddings turn your clip into numbers. We look for the nearest
+     of {index.ntotal:,} songs, mixing overall style with rhythmic groove.</p></div>
+  <div><h3>Your clip</h3><p>It is used only to compute the match. Previews play through Spotify's own
+     embedded player.</p></div></div>
+  <p class='br-foot'><a href='https://github.com/Akshaya2612/Beat-Recommender' target='_blank' rel='noopener'>Source on GitHub</a>
+     · Datasets keep their own licenses (embeat is CC BY-NC 4.0).</p></section>"""
+
+with gr.Blocks(title="Beat Recommender", theme=THEME, css=CSS) as demo:
+    gr.HTML(HEADER)
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=6, min_width=280):
+            gr.HTML(HERO)
+            audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Your clip")
+            slider = gr.Slider(0, 1, value=round(1 - ALPHA, 2), step=0.05, visible=STYLE is not None,
+                               label="Style ◀──▶ Groove", elem_id="br-slider",
+                               info="Left: overall sound and genre. Right: rhythm and feel (more robust "
+                                    "to mic noise). Starts at the mix chosen on validation data.")
+            go = gr.Button("Find similar songs", variant="primary", size="lg", elem_id="br-go")
+        with gr.Column(scale=5, min_width=280):
+            gr.HTML(RING)
     out = gr.HTML()
+    gr.HTML(ABOUT)
     state = gr.State(None)
     go.click(search, inputs=[audio, slider], outputs=[out, state])
     audio.stop_recording(search, inputs=[audio, slider], outputs=[out, state])
