@@ -174,3 +174,63 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* The brand is the same element on both pages, so it stays put while everything else fades. */
+.header__brand,
+.deck__brand {
+  view-transition-name: brand;
+}
+
+/* Page-to-page cross-fade between the demo and the presentation. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Show only the new brand, instantly: no fade, so it never dips or flickers. */
+  ::view-transition-group(brand) {
+    animation: none;
+  }
+
+  ::view-transition-old(brand) {
+    animation: brand-hide 1ms forwards;
+  }
+
+  @keyframes brand-hide {
+    to {
+      opacity: 0;
+    }
+  }
+
+  ::view-transition-new(brand) {
+    animation: none;
+    opacity: 1;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.7s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    animation-name: page-out;
+  }
+
+  ::view-transition-new(root) {
+    animation-name: page-in;
+  }
+
+  @keyframes page-out {
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+      filter: blur(6px);
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: scale(1.03);
+      filter: blur(6px);
+    }
+  }
+}

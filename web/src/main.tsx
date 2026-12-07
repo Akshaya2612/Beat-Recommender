@@ -2,7 +2,7 @@ import '@fontsource-variable/inter';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { Root } from './Root';
 import './styles/tokens.css';
 import './styles/global.css';
 
@@ -14,7 +14,7 @@ createRoot(root).render(
     {/* "user" makes motion drop transform animations when the OS asks for reduced motion. */}
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation} strict>
-        <App />
+        <Root />
       </LazyMotion>
     </MotionConfig>
   </StrictMode>,

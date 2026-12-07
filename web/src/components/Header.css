@@ -5,10 +5,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: var(--page-width);
   height: var(--header-height);
-  margin: 0 auto;
-  padding: 0 24px;
+  padding: 20px clamp(20px, 4vw, 48px) 0;
 }
 
 .header__brand {

@@ -1,0 +1,319 @@
+/* The deck covers the whole window; the page behind it never scrolls. */
+.deck {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: var(--color-void);
+  color: var(--color-mist);
+}
+
+.deck__track {
+  height: 100%;
+  transform: translateY(calc(var(--i) * -100dvh));
+  transition: transform 0.75s var(--ease-out);
+}
+
+.slide {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Top bar and bottom controls float over the slides. */
+.deck__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 20px clamp(20px, 4vw, 48px) 0;
+  pointer-events: none;
+}
+
+.deck__brand,
+.deck__exit {
+  pointer-events: auto;
+}
+
+.deck__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-paper);
+  font-size: 16px;
+  font-weight: 510;
+  letter-spacing: -0.011em;
+  text-decoration: none;
+}
+
+.deck__exit {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: var(--inset-border);
+  color: var(--color-fog);
+  font-size: 12px;
+}
+
+.deck__exit:hover {
+  color: var(--color-paper);
+}
+
+kbd {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-graphite);
+  color: var(--color-mist);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.deck__rail {
+  position: absolute;
+  top: 50%;
+  right: clamp(8px, 1.6vw, 20px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  translate: 0 -50%;
+}
+
+.deck__dot {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.deck__dot::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--color-smoke);
+  transition:
+    background 0.2s,
+    scale 0.2s;
+}
+
+.deck__dot:hover::after {
+  background: var(--color-fog);
+}
+
+.deck__dot[aria-current='step']::after {
+  background: var(--color-signal-teal);
+  scale: 1.5;
+}
+
+.deck__controls {
+  position: absolute;
+  right: clamp(20px, 4vw, 48px);
+  bottom: 14px;
+  left: clamp(20px, 4vw, 48px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.deck__controls > * {
+  pointer-events: auto;
+}
+
+.deck__hint {
+  margin-right: auto;
+  color: var(--color-ash);
+  font-size: 11px;
+}
+
+.deck__count {
+  color: var(--color-fog);
+  font-size: 12px;
+}
+
+.deck__brand {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .deck__rail,
+  .deck__hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck__track {
+    transition: none;
+  }
+}
+
+/* ---------- Slide layout shared by every slide ---------- */
+.slide__inner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(10px, 2.6dvh, 28px);
+  width: 100%;
+  max-width: 1240px;
+  height: 100%;
+  margin: 0 auto;
+  padding: clamp(52px, 9dvh, 84px) clamp(20px, 4vw, 56px) clamp(52px, 9dvh, 76px);
+}
+
+.slide__head {
+  display: grid;
+  gap: 8px;
+  max-width: 860px;
+}
+
+.slide__kicker {
+  color: var(--color-signal-teal);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.slide__title {
+  color: var(--color-paper);
+  font-size: clamp(24px, min(5.4vw, 6.4dvh), 52px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.slide__lede {
+  max-width: 62ch;
+  color: var(--color-fog);
+  font-size: clamp(13px, min(1.9vw, 2.4dvh), 18px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.slide__body {
+  display: grid;
+  gap: clamp(12px, 2.4vw, 32px);
+  min-height: 0;
+  min-width: 0;
+}
+
+.slide__body--split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.slide__body--stack,
+.slide__body--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.slide__body > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Chart area: the chart is as wide as the cell allows and never taller than it. */
+.chartbox {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chartbox__inner {
+  position: absolute;
+  inset: 0;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+}
+
+.stat__value {
+  font-size: clamp(22px, min(4.4vw, 5.6dvh), 48px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.stat__label {
+  color: var(--color-fog);
+  font-size: clamp(11px, 1.5dvh, 13px);
+  line-height: 1.3;
+}
+
+.stat--teal .stat__value {
+  color: var(--color-signal-teal);
+}
+
+.stat--iris .stat__value {
+  color: #8b8dff;
+}
+
+.stat--lavender .stat__value {
+  color: #a98bff;
+}
+
+.stat--plain .stat__value {
+  color: var(--color-paper);
+}
+
+.panel {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(12px, 2dvh, 20px);
+  border-radius: var(--radius-lg);
+  background: var(--color-carbon);
+  box-shadow: var(--inset-border);
+}
+
+.panel__title {
+  margin-bottom: 6px;
+  color: var(--color-paper);
+  font-size: clamp(13px, 1.8dvh, 15px);
+  font-weight: 510;
+}
+
+.panel__text {
+  color: var(--color-fog);
+  font-size: clamp(12px, 1.7dvh, 14px);
+  line-height: 1.4;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--inset-border);
+  color: var(--color-mist);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .slide__body--split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+
+@media (max-height: 640px) {
+  .slide__lede {
+    display: none;
+  }
+}
+
+/* Charts are for reading, not poking: no hover states or tooltips. */
+.chartbox__inner {
+  pointer-events: none;
+}

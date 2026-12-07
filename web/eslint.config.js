@@ -7,7 +7,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  // Chart components are copied from the Bklit UI registry, so they are not ours to lint.
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'src/components/charts',
+      'src/components/shimmering-text.tsx',
+      'src/lib/utils.ts',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   jsxA11y.flatConfigs.recommended,
