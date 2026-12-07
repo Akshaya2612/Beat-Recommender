@@ -42,7 +42,7 @@ MIN_SECONDS = 4
 TOP_K = 10
 CANDIDATES = 50          # tempo only re-orders the 50 songs that sound closest
 TEMPO_TOL = 0.08         # within 8% (also at half or double time) counts as the same tempo
-TEMPO_WEIGHT = float(os.environ.get("TEMPO_WEIGHT", "0.05"))   # size of the tie-break bonus
+TEMPO_WEIGHT = None      # size of the tie-break bonus: Space variable, else blend.json, else 0.05
 
 
 class Head(nn.Module):                                # must match the notebook's Head
@@ -106,6 +106,13 @@ STYLE = np.load(files["style.npy"]).astype(np.float32) if BLEND and "style.npy" 
 STYLE_CENTER = np.load(files["style_center.npy"]).astype(np.float32) if STYLE is not None else None
 STYLE_MODEL = BLEND["style_model"] if STYLE is not None else None
 ALPHA = float(BLEND["alpha_style"]) if STYLE is not None else 0.0
+if os.environ.get("TEMPO_WEIGHT"):                                      # manual override
+    TEMPO_WEIGHT = float(os.environ["TEMPO_WEIGHT"])
+elif BLEND and "tempo_weight" in BLEND:                                  # chosen on validation
+    TEMPO_WEIGHT = float(BLEND["tempo_weight"])
+    CANDIDATES = int(BLEND.get("tempo_candidates", CANDIDATES))
+else:
+    TEMPO_WEIGHT = 0.05
 
 DEVICE = "cuda" if (os.environ.get("SPACES_ZERO_GPU") or torch.cuda.is_available()) else "cpu"
 MERT = encoder.MertEncoder(device=DEVICE)

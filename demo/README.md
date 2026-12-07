@@ -65,4 +65,4 @@ that lack `blend.json` (no slider, groove only).
 If the model repo has `bpm.parquet` (from `modal run embed_modal.py --bpm`), the demo shows catalog
 BPM measured with the same librosa function as your clip. It also re-orders the 50 closest-sounding
 songs, giving a small bonus to those at the same tempo (or half or double). The Space variable
-`TEMPO_WEIGHT` sets the bonus (default `0.05`; `0` turns it off). The result HTML shape is unchanged.
+`TEMPO_WEIGHT` overrides the bonus that notebook 3 chose on validation and saved in `blend.json` (`0` turns it off; with neither, 0.05). The result HTML shape is unchanged.
