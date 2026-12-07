@@ -107,6 +107,9 @@ def audio(tmp_path_factory):
         "song200.m4a": ["-f", "lavfi", "-i", "sine=f=330:d=200"],
         "mic12.webm": ["-f", "lavfi", "-i", "sine=f=550:d=12", "-c:a", "libopus"],
         "short4.wav": ["-f", "lavfi", "-i", "sine=f=660:d=4"],
+        # a click every 0.5 s = 120 BPM, for the tempo estimator
+        "beat120.mp3": ["-f", "lavfi", "-i",
+                        "aevalsrc='if(lt(mod(t\\,0.5)\\,0.03)\\,0.9*sin(2*PI*80*t)\\,0)':d=30:s=24000"],
     }
     for name, args in specs.items():
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args, str(d / name)], check=True)

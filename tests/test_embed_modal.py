@@ -61,3 +61,33 @@ def test_augment_shard(patched, audio):
     assert n == 2 and df.height == 2 * len(em.AUG_CONDITIONS)
     assert sorted(df["condition"].unique().to_list()) == sorted(em.AUG_CONDITIONS)
     assert patched.store["embeddings/augmented/mert/part-a-0000.ids"].decode().split() == ["trk0", "trk1"]
+
+
+def test_estimate_bpm_on_a_120_bpm_click_track(audio):
+    pytest.importorskip("librosa")
+    bpm = encoder.estimate_bpm(encoder.decode(audio["beat120.mp3"], encoder.BPM_SR))
+    assert bpm is not None
+    assert min(abs(bpm / (120 * m) - 1) for m in (1, 0.5, 2)) < 0.08
+
+
+def test_bpm_shard_and_combined_file(patched, audio, monkeypatch):
+    pytest.importorskip("librosa")
+    patched.store["previews/beat.mp3"] = audio["beat120.mp3"]
+    patched.store["previews/short.mp3"] = audio["short4.wav"]        # too short: skipped
+    n = em.bpm_shard._raw_f_("b-0000", ["beat", "trk0", "short", "missing"])
+    assert n == 2
+    part = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["bpm/part-b-0000.parquet"])))
+    assert part["track_id"].to_list() == ["beat", "trk0"]
+    assert part["bpm"][0] is not None
+
+    raw = em.bpm_shard._raw_f_
+
+    class Mapper:   # run the remaining shards in-process instead of on Modal
+        @staticmethod
+        def starmap(args, return_exceptions=False):
+            return [raw(*a) for a in args]
+
+    monkeypatch.setattr(em, "bpm_shard", Mapper)
+    em.run_bpm._raw_f_(shard_size=2)
+    allbpm = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["bpm/all.parquet"])))
+    assert sorted(allbpm["track_id"].to_list()) == ["beat", "trk0", "trk1", "trk2"]   # short skipped

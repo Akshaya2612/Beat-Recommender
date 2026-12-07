@@ -93,3 +93,15 @@ echo, 0.5 s decay), `phone` (300–3,400 Hz band-pass + mild clipping), and `all
   loaded, warning was harmless)`. If it ever says `WAS RANDOM, now fixed`, delete
   `embeddings/mert/` and rerun, since earlier vectors would be off.
 - *`torch.load` weights_only FutureWarning*: harmless.
+
+## Catalog BPM (CPU only, no re-embedding)
+
+```bash
+modal run --detach embed_modal.py --bpm
+```
+
+Measures every preview's tempo with `encoder.estimate_bpm`, the same librosa function the demo
+uses on your clip, so both sides make the same mistakes (a 140 BPM trap song reads as 70 on both).
+It doesn't touch the MERT vectors. Output: `bpm/part-*.parquet` per shard and `bpm/all.parquet`
+combined. It's incremental, so rerun it after new batches. Copy `bpm/all.parquet` to the model repo as
+`bpm.parquet`, and the demo uses it to break ties among the 50 closest-sounding songs.

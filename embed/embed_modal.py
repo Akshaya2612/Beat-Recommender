@@ -16,6 +16,7 @@ Setup and usage: docs/02-embed.md. In short (from the embed/ folder):
     modal run embed_modal.py --limit 200              # quick trial
     modal run embed_modal.py --robust                 # robustness experiment
     modal run --detach embed_modal.py --augment       # degraded copies for training (head v2)
+    modal run --detach embed_modal.py --bpm           # librosa BPM of every preview (CPU only)
 """
 import io
 import os
@@ -41,6 +42,16 @@ image = (
         "numpy<2", "pyarrow==17.0.0", "azure-storage-blob", "scipy<1.14",
     )
     .env({"HF_HOME": "/cache/hf"})
+    .add_local_file(HERE / "encoder.py", "/root/app/encoder.py")
+)
+
+
+# CPU-only image for the BPM job: no torch, no GPU.
+bpm_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .apt_install("ffmpeg")
+    .pip_install("numpy<2", "scipy<1.14", "librosa==0.10.2.post1", "pyarrow==17.0.0",
+                 "azure-storage-blob")
     .add_local_file(HERE / "encoder.py", "/root/app/encoder.py")
 )
 
@@ -298,10 +309,96 @@ def run_all(model: str = "mert", shard_size: int = 2000, limit: int = 0):
     print(f"done: embedded {total} clips this run")
 
 
+# ------------------------------------------------------------------ BPM (CPU)
+@app.function(
+    image=bpm_image, cpu=2.0, memory=2048, secrets=[azure], timeout=3 * 3600,
+    max_containers=60, retries=modal.Retries(max_retries=2, initial_delay=10.0),
+)
+def bpm_shard(part: str, track_ids: list) -> int:
+    """librosa BPM for each preview, with the exact function the demo uses on your clip.
+    Writes bpm/part-<part>.parquet (track_id, bpm; bpm is null when no beat was found)."""
+    import sys
+
+    sys.path.insert(0, "/root/app")
+    import encoder
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    cc = _container_client()
+
+    def fetch(tid):
+        try:
+            return tid, encoder.decode(cc.download_blob(f"previews/{tid}.mp3").readall(), encoder.BPM_SR)
+        except Exception as e:  # noqa: BLE001
+            print(f"skip {tid}: {e}")
+            return tid, None
+
+    ids, bpms = [], []
+    with ThreadPoolExecutor(4) as pool:
+        for tid, wav in pool.map(fetch, track_ids):
+            if wav is None or len(wav) < encoder.BPM_SR * 5:
+                continue
+            ids.append(tid)
+            bpms.append(encoder.estimate_bpm(wav, encoder.BPM_SR))
+    buf = io.BytesIO()
+    pq.write_table(pa.table({"track_id": pa.array(ids, pa.string()),
+                             "bpm": pa.array(bpms, pa.float32())}), buf, compression="zstd")
+    cc.upload_blob(f"bpm/part-{part}.parquet", buf.getvalue(), overwrite=True)
+    cc.upload_blob(f"bpm/part-{part}.ids", "\n".join(ids).encode(), overwrite=True)
+    print(f"bpm part {part}: {len(ids)}/{len(track_ids)} previews, "
+          f"{sum(b is None for b in bpms)} without a beat")
+    return len(ids)
+
+
+@app.function(image=bpm_image, secrets=[azure], timeout=12 * 3600)
+def run_bpm(shard_size: int = 1000, limit: int = 0):
+    """BPM for every preview not done yet, then one combined file: bpm/all.parquet."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    cc = _container_client()
+    available = sorted(
+        b.name[len("previews/"):-len(".mp3")]
+        for b in cc.list_blobs(name_starts_with="previews/") if b.name.endswith(".mp3")
+    )
+    done = set()
+    for b in cc.list_blobs(name_starts_with="bpm/part-"):
+        if b.name.endswith(".ids"):
+            done.update(cc.download_blob(b.name).readall().decode().split())
+    pending = [t for t in available if t not in done]
+    if limit:
+        pending = pending[:limit]
+    print(f"bpm: {len(available)} previews, {len(done)} already done, {len(pending)} to do")
+
+    if pending:
+        run = time.strftime("%Y%m%d-%H%M%S")
+        shards = [pending[i:i + shard_size] for i in range(0, len(pending), shard_size)]
+        total = 0
+        for r in bpm_shard.starmap([(f"{run}-{i:04d}", s) for i, s in enumerate(shards)],
+                                   return_exceptions=True):
+            if isinstance(r, Exception):
+                print(f"shard failed (picked up on the next run): {r}")
+            else:
+                total += r
+        print(f"bpm this run: {total} previews")
+
+    tables = [pq.read_table(io.BytesIO(cc.download_blob(b.name).readall()))
+              for b in cc.list_blobs(name_starts_with="bpm/part-") if b.name.endswith(".parquet")]
+    if not tables:
+        return
+    allt = pa.concat_tables(tables)
+    buf = io.BytesIO()
+    pq.write_table(allt, buf, compression="zstd")
+    cc.upload_blob("bpm/all.parquet", buf.getvalue(), overwrite=True)
+    print(f"wrote bpm/all.parquet: {allt.num_rows} songs")
+
+
 @app.local_entrypoint()
 def main(model: str = "mert", shard_size: int = 2000, limit: int = 0,
-         robust: bool = False, augment: bool = False):
-    if robust:
+         robust: bool = False, augment: bool = False, bpm: bool = False):
+    if bpm:
+        run_bpm.remote(1000, limit)
+    elif robust:
         robustness.remote(model, limit or 1500)
     elif augment:
         run_augment.remote(model, limit or 50000)

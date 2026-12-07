@@ -22,6 +22,22 @@ MAX_SLICES = 3
 MIN_LAST_SLICE = 0.8  # keep a partial last slice only if it is >= 80% full
 
 
+BPM_SR = 24000   # BPM is always measured at this rate, on the same 30 s window, for clips and catalog
+
+
+def estimate_bpm(wav: np.ndarray, sr: int = BPM_SR):
+    """Tempo in BPM with librosa's beat tracker, or None. The demo (your clip) and the
+    catalog job (every preview) both call this, so both sides make the same mistakes
+    (e.g. both read a 140 BPM trap song as 70)."""
+    try:
+        import librosa
+        t, _ = librosa.beat.beat_track(y=window(wav, sr), sr=sr)
+        t = float(np.atleast_1d(t)[0])
+        return t if 40 <= t <= 250 else None
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------- audio prep
 def decode(data: bytes, sr: int) -> np.ndarray:
     """Any audio file's bytes -> mono float32 at `sr`. Uses a temp file

@@ -59,3 +59,10 @@ that lack `blend.json` (no slider, groove only).
 - Use a decent speaker held close to the mic; record 10–15 s from the chorus.
 - Show the slider: the same clip at full "groove" (same-tempo songs) vs full "style".
 - Keep a backup screen recording, and use **upload** if the room is noisy.
+
+## Tempo tie-break
+
+If the model repo has `bpm.parquet` (from `modal run embed_modal.py --bpm`), the demo shows catalog
+BPM measured with the same librosa function as your clip. It also re-orders the 50 closest-sounding
+songs, giving a small bonus to those at the same tempo (or half or double). The Space variable
+`TEMPO_WEIGHT` sets the bonus (default `0.05`; `0` turns it off). The result HTML shape is unchanged.

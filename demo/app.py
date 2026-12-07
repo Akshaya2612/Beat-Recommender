@@ -8,6 +8,8 @@ and two Space settings:
 
 Model repo files (written by the notebook): head.pt, index.faiss, catalog.parquet,
 and for the style/groove slider: style.npy, style_center.npy, blend.json.
+Optional bpm.parquet (track_id, bpm) from the Modal BPM job: catalog BPM measured with the same
+librosa function as your clip. With it, tempo breaks ties among the songs that sound closest.
 """
 import html
 import json
@@ -38,6 +40,9 @@ except ImportError:
 
 MIN_SECONDS = 4
 TOP_K = 10
+CANDIDATES = 50          # tempo only re-orders the 50 songs that sound closest
+TEMPO_TOL = 0.08         # within 8% (also at half or double time) counts as the same tempo
+TEMPO_WEIGHT = float(os.environ.get("TEMPO_WEIGHT", "0.05"))   # size of the tie-break bonus
 
 
 class Head(nn.Module):                                # must match the notebook's Head
@@ -52,7 +57,7 @@ class Head(nn.Module):                                # must match the notebook'
 
 # ------------------------------------------------------------------ assets
 REQUIRED = ["head.pt", "index.faiss", "catalog.parquet"]
-OPTIONAL = ["style.npy", "style_center.npy", "blend.json"]
+OPTIONAL = ["style.npy", "style_center.npy", "blend.json", "bpm.parquet"]
 
 
 def model_files():
@@ -88,7 +93,13 @@ index = faiss.read_index(files["index.faiss"])
 GROOVE = index.reconstruct_n(0, index.ntotal).astype(np.float32)      # [N, 128] unit vectors
 catalog = pl.read_parquet(files["catalog.parquet"])
 ROWS = catalog.to_dicts()
-TEMPO = np.array([r.get("tempo") or np.nan for r in ROWS], dtype=float)
+if "bpm.parquet" in files:                                            # same tool as the clip
+    _bpm = dict(pl.read_parquet(files["bpm.parquet"]).select("track_id", "bpm").iter_rows())
+    TEMPO = np.array([_bpm.get(r["track_id"]) or np.nan for r in ROWS], dtype=float)
+    BPM_SOURCE = "librosa"
+else:                                                                  # older model repos
+    TEMPO = np.array([r.get("tempo") or np.nan for r in ROWS], dtype=float)
+    BPM_SOURCE = "spotify"
 
 BLEND = json.load(open(files["blend.json"])) if "blend.json" in files else None
 STYLE = np.load(files["style.npy"]).astype(np.float32) if BLEND and "style.npy" in files else None
@@ -100,7 +111,8 @@ DEVICE = "cuda" if (os.environ.get("SPACES_ZERO_GPU") or torch.cuda.is_available
 MERT = encoder.MertEncoder(device=DEVICE)
 CLAP = encoder.ClapEncoder(device=DEVICE) if STYLE_MODEL == "clap" else None
 print(f"ready: {index.ntotal:,} songs, encoder on {DEVICE}, "
-      f"style={STYLE_MODEL or 'none'}, default style weight={ALPHA}")
+      f"style={STYLE_MODEL or 'none'}, default style weight={ALPHA}, "
+      f"bpm={BPM_SOURCE} ({np.isfinite(TEMPO).mean():.0%} of songs), tempo tie-break={TEMPO_WEIGHT}")
 
 
 # ------------------------------------------------------------------ encode
@@ -109,16 +121,6 @@ def encode_all(mert_slices, clap_slices):
     m = MERT.encode(mert_slices)
     c = CLAP.encode(clap_slices) if clap_slices else None
     return m, c
-
-
-def detect_bpm(wav, sr):
-    try:
-        import librosa
-        t, _ = librosa.beat.beat_track(y=wav, sr=sr)
-        t = float(np.atleast_1d(t)[0])
-        return t if 40 <= t <= 250 else None
-    except Exception:
-        return None
 
 
 def query_vectors(data: bytes):
@@ -140,7 +142,7 @@ def query_vectors(data: bytes):
         raw = raw_c if STYLE_MODEL == "clap" else raw_m
         v = raw.mean(0) - STYLE_CENTER
         q_style = (v / (np.linalg.norm(v) + 1e-8)).astype(np.float32)
-    return {"groove": q_groove, "style": q_style, "bpm": detect_bpm(wav, MERT.sr),
+    return {"groove": q_groove, "style": q_style, "bpm": encoder.estimate_bpm(encoder.decode(data, encoder.BPM_SR)),
             "n_slices": len(mert_sl)}, None
 
 
@@ -150,7 +152,7 @@ def query_vectors(data: bytes):
 # <div> holds one <b> "N. title" and exactly two <span>s (artist, "genre · year"); the right <div>
 # holds "NNN BPM", "✓ same tempo|half-time|double-time" and "similarity 0.83". The summary keeps
 # "~NNN BPM" and "n/10 matches share", and the footnote stays a top-level <p>. Restyle with classes.
-def tempo_relation(q, t, tol=0.08):
+def tempo_relation(q, t, tol=TEMPO_TOL):
     if not q or not t or np.isnan(t):
         return None
     for mult, label in ((1.0, "same tempo"), (0.5, "half-time"), (2.0, "double-time")):
@@ -159,15 +161,23 @@ def tempo_relation(q, t, tol=0.08):
     return None
 
 
-def card(row, score, rank, q_bpm):
+def tempo_closeness(q, t):
+    """1 = same tempo (or exactly half/double), falling to 0 at 8% off."""
+    if not q or not np.isfinite(t):
+        return 0.0
+    err = min(abs(t / (q * m) - 1) for m in (1.0, 0.5, 2.0))
+    return max(0.0, 1.0 - err / TEMPO_TOL)
+
+
+def card(row, score, rank, q_bpm, bpm):
     name, artist = html.escape(str(row["name"])), html.escape(str(row["artist"]))
     meta = [html.escape(str(row.get("genre") or ""))]
     if row.get("release_year"):
         meta.append(str(row["release_year"]))
     side = ""
-    if row.get("tempo"):
-        rel = tempo_relation(q_bpm, row["tempo"])
-        side = f"<b class='br-badge br-mono'>{row['tempo']:.0f} BPM</b>"
+    if np.isfinite(bpm):
+        rel = tempo_relation(q_bpm, bpm)
+        side = f"<b class='br-badge br-mono'>{bpm:.0f} BPM</b>"
         if rel:
             side += f" <span class='br-badge br-badge--green'>✓ {rel}</span>"
     fill = max(0.0, min(1.0, float(score))) * 100
@@ -188,14 +198,18 @@ def card(row, score, rank, q_bpm):
 
 
 def rank(q, groove_weight):
+    """Top songs by sound; then tempo breaks ties among the CANDIDATES closest ones.
+    Returns indices and their sound-similarity scores (what the bar shows)."""
     if q["style"] is not None:
         a = 1.0 - float(groove_weight)
         scores = a * (STYLE @ q["style"]) + (1 - a) * (GROOVE @ q["groove"])
     else:
         scores = GROOVE @ q["groove"]
-    top = np.argpartition(-scores, TOP_K)[:TOP_K]
-    top = top[np.argsort(-scores[top])]
-    return top, scores[top]
+    k = min(CANDIDATES, len(scores))
+    cand = np.argpartition(-scores, k - 1)[:k]
+    bonus = np.array([TEMPO_WEIGHT * tempo_closeness(q["bpm"], TEMPO[i]) for i in cand])
+    order = cand[np.argsort(-(scores[cand] + bonus))][:TOP_K]
+    return order, scores[order]
 
 
 def render(q, groove_weight):
@@ -211,8 +225,9 @@ def render(q, groove_weight):
                    "<div class='br-summary__sub'>tempo not detected</div></div>")
     mix = (f" · mix: {100 - round(100 * groove_weight)}% style / {round(100 * groove_weight)}% groove"
            if q["style"] is not None else "")
-    note = f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}.</p>"
-    cards = "".join(card(ROWS[i], float(s), r + 1, bpm) for r, (i, s) in enumerate(zip(ids, scores)))
+    tie = (f" · tempo breaks ties among the {CANDIDATES} closest" if bpm and TEMPO_WEIGHT > 0 else "")
+    note = f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}{tie}.</p>"
+    cards = "".join(card(ROWS[i], float(s), r + 1, bpm, TEMPO[i]) for r, (i, s) in enumerate(zip(ids, scores)))
     return summary + note + cards
 
 
