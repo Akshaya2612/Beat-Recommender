@@ -33,7 +33,7 @@ export function TrySlide() {
           </p>
         </Reveal>
         <Reveal i={3} className="try__cta">
-          <a className="btn btn--primary btn--shine" href={HOME_PATH} onClick={route}>
+          <a className="try__link" href={HOME_PATH} onClick={route}>
             Open the demo <span aria-hidden="true">→</span>
           </a>
         </Reveal>
