@@ -79,3 +79,11 @@ pq.write_table(pa.table({"track_id": pa.array(a_ids), "condition": pa.array(a_c)
                          "vector": pa.FixedSizeListArray.from_arrays(pa.array(A.ravel()), D)}),
                out / "embeddings" / "augmented" / "mert" / "part-test-0000.parquet")
 print("augmented rows:", len(a_ids))
+
+# catalog BPM from the Modal --bpm job (librosa); a few songs without a beat
+(out / "bpm").mkdir(parents=True, exist_ok=True)
+song_ids = sorted({t for t, s in zip(ids, sl) if s == -1})
+pl.DataFrame({"track_id": song_ids,
+              "bpm": pl.Series([None if i % 17 == 0 else float(80 + i % 90) for i in range(len(song_ids))],
+                               dtype=pl.Float32)}).write_parquet(out / "bpm" / "all.parquet")
+print("bpm rows:", len(song_ids))

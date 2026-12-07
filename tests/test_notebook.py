@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import polars as pl
 import pytest
 
 nbformat = pytest.importorskip("nbformat")
@@ -29,5 +30,10 @@ def test_notebook_end_to_end(tmp_path, monkeypatch):
 
     out = tmp_path / "out"
     for f in ["head.pt", "index.faiss", "style.npy", "style_center.npy", "blend.json", "catalog.parquet",
-              "results.csv", "robustness.csv", "listening_test.csv", "listening_key.csv", "genre_audit.csv"]:
+              "results.csv", "robustness.csv", "listening_test.csv", "listening_key.csv", "genre_audit.csv",
+              "bpm.parquet"]:
         assert (out / f).exists(), f
+    bpm = pl.read_parquet(out / "bpm.parquet")
+    cat = pl.read_parquet(out / "catalog.parquet")
+    assert bpm["track_id"].to_list() == cat["track_id"].to_list()      # one row per catalog song, same order
+    assert 0.8 < bpm["bpm"].is_not_null().mean() < 1.0
