@@ -47,8 +47,10 @@ embed/                   stage 2
   embed_modal.py           batch embedding + robustness experiment on Modal GPUs
 notebooks/
   stage3_train_evaluate.ipynb   current notebook (v2)
+  stage4_hit_eda.ipynb          final exploratory analysis of the lake: coverage, genres, what makes a hit
   embed_free_gpu.ipynb          embedding on a free Kaggle/Colab GPU (same output as embed_modal.py)
   runs/run1_executed.ipynb      first full run, with outputs (the tempo-shortcut finding)
+  runs/stage4_hit_eda_executed.ipynb   the analysis above, with outputs
 demo/                    stage 4: Gradio app for a Hugging Face Space
 docs/                    step-by-step guides, data layout, troubleshooting
 tests/                   pytest suite (fake Deezer, fake storage, synthetic data)
