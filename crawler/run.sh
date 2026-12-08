@@ -16,6 +16,8 @@ YEARS=(--min-year "${MIN_YEAR:-2021}" --sample "${SAMPLE:-top}")
 [ -n "${MAX_YEAR:-}" ] && YEARS+=(--max-year "$MAX_YEAR")
 # IDS_FILE: a csv/parquet with a track_id column, uploaded to the file share (e.g. MIDI-linked songs)
 [ -n "${IDS_FILE:-}" ] && YEARS+=(--ids "$WORK/$IDS_FILE")
+# MAX_PCT: with SAMPLE=unpopular, the highest within-year popularity percentile to take (default 0.3)
+[ -n "${MAX_PCT:-}" ] && YEARS+=(--max-pct "$MAX_PCT")
 
 if [ ! -f tracks.parquet ]; then
   echo "selecting tracks (downloads ~9.5 GB once)..."
@@ -29,6 +31,9 @@ elif [ -n "${APPEND_BATCH:-}" ] && [ ! -f ".batch-${APPEND_BATCH}.selected" ]; t
     --batch "$APPEND_BATCH" --out tracks.parquet --n "${N_TRACKS:-100000}" "${YEARS[@]}"
   touch ".batch-${APPEND_BATCH}.selected"
   rm -rf "$WORK/embeat_raw"
+elif [ -n "${APPEND_BATCH:-}" ]; then
+  echo "NOTE: batch ${APPEND_BATCH} was already selected earlier, so no new songs are picked."
+  echo "      To add songs, deploy again with a new APPEND_BATCH number."
 fi
 
 echo "starting crawl..."

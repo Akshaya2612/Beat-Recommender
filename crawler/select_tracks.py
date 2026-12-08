@@ -91,8 +91,11 @@ def read_ids(path):
     return df["track_id"].drop_nulls().cast(pl.Utf8).str.strip_chars().unique()
 
 
+LIGHT = ["track_id", "isrc", "release_year", "popularity"]
+
+
 def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, batch=1,
-           sample="top", keep_per_mille=50, ids=None):
+           sample="top", keep_per_mille=50, ids=None, max_pct=0.3):
     existing = None
     if append:
         existing = pl.read_parquet(append)
@@ -127,19 +130,30 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
     if ids is not None:
         df = (_collect(lf).sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
                 .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
-    elif sample == "balanced":
-        # Equal numbers of songs from every (year, popularity decile) cell. A hash
-        # subset keeps memory small; deciles are within each year.
-        df = _collect(lf.filter(_hash_keep(keep_per_mille)))
-        df = (df.sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
-                .with_columns(((pl.col("popularity").rank("ordinal").over("release_year") - 1)
-                               / pl.len().over("release_year") * 10).floor().clip(0, 9)
-                              .cast(pl.Int8).alias("pop_decile"),
-                              pl.col("track_id").hash(seed=3).alias("_h")))
-        years = df["release_year"].n_unique()
-        per_cell = max(1, -(-n // (years * 10)))          # ceiling division
-        df = (df.sort("_h").group_by(["release_year", "pop_decile"], maintain_order=True)
-                .head(per_cell).sort("_h").head(n).drop("_h", "pop_decile")
+    elif sample in ("balanced", "unpopular"):
+        # Pick from a hash subset using only 4 light columns (the container has 4 GB of RAM;
+        # all 34 columns of millions of rows would not fit), then fetch full rows for the picks.
+        pool = _collect(lf.filter(_hash_keep(keep_per_mille)).select(LIGHT))
+        pool = (pool.sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
+                    .with_columns(pl.col("track_id").hash(seed=3).alias("_h")))
+        if sample == "balanced":
+            # equal numbers of songs from every (year, popularity decile) cell; deciles are within each year
+            pool = pool.with_columns(((pl.col("popularity").rank("ordinal").over("release_year") - 1)
+                                      / pl.len().over("release_year") * 10).floor().clip(0, 9)
+                                     .cast(pl.Int8).alias("cell"))
+            per = max(1, -(-n // (pool["release_year"].n_unique() * 10)))      # ceiling division
+            keys = ["release_year", "cell"]
+        else:
+            # only songs in the bottom max_pct of their own release year, spread evenly over years
+            quant = year_quantiles(data_dir)
+            pool = add_year_percentile(pool, quant).filter(pl.col("pop_pct_year") <= max_pct)
+            print(f"songs at or below the {max_pct:.0%} popularity mark of their year in the pool: {pool.height:,}")
+            per = max(1, -(-n // max(1, pool["release_year"].n_unique())))
+            keys = ["release_year"]
+        picked = (pool.sort("_h").group_by(keys, maintain_order=True).head(per)
+                      .sort("_h").head(n)["track_id"])
+        df = (_collect(lf.filter(pl.col("track_id").is_in(picked.implode())))
+                .sort("track_id").unique(subset="track_id", keep="first", maintain_order=True)
                 .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
     else:
         # top_k keeps memory small (no full sort of millions of rows); take extra
@@ -156,7 +170,8 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
     if existing is not None:
         existing = existing.drop([c for c in ("pop_pct_year",) if c in existing.columns])
         df = pl.concat([existing, df.select(existing.columns)], how="vertical_relaxed")
-    quant = year_quantiles(data_dir)
+    if sample != "unpopular" or ids is not None:
+        quant = year_quantiles(data_dir)
     quant.write_parquet(Path(out).with_name("year_popularity_quantiles.parquet"))
     df = add_year_percentile(df, quant)
     new = add_year_percentile(new, quant)
@@ -181,15 +196,19 @@ def main():
     p.add_argument("--max-year", type=int, default=None)
     p.add_argument("--append", default=None, help="existing tracks.parquet to add a batch to")
     p.add_argument("--batch", type=int, default=1)
-    p.add_argument("--sample", choices=["top", "balanced"], default="top",
-                   help="top: most popular songs; balanced: equal songs per year x popularity decile")
+    p.add_argument("--sample", choices=["top", "balanced", "unpopular"], default="top",
+                   help="top: most popular songs; balanced: equal songs per year x popularity decile; "
+                        "unpopular: only songs in the bottom --max-pct of their year")
+    p.add_argument("--max-pct", type=float, default=0.3,
+                   help="for --sample unpopular: highest within-year popularity percentile to take")
     p.add_argument("--out", default="tracks.parquet")
     p.add_argument("--data-dir", default="embeat_raw")
     p.add_argument("--ids", default=None,
                    help="csv/parquet with a track_id column: select exactly these songs (any year)")
     a = p.parse_args()
     download(a.data_dir)
-    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample, ids=a.ids)
+    select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample, ids=a.ids,
+           max_pct=a.max_pct)
 
 
 if __name__ == "__main__":

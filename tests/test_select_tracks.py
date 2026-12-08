@@ -1,3 +1,4 @@
+from pathlib import Path
 import polars as pl
 import pytest
 
@@ -110,3 +111,29 @@ def test_ids_file_selects_exactly_those_songs_any_year(embeat, tmp_path):
     assert set(b4["track_id"]) <= set(old)                      # only listed songs, old years allowed
     assert b4.height >= 1 and not set(b4["track_id"]) & set(already)   # nothing already crawled
     assert df["track_id"].n_unique() == df.height
+
+
+def test_unpopular_sample_takes_only_low_percentile_songs(embeat, tmp_path):
+    out = tmp_path / "tracks.parquet"
+    select_tracks.select(str(embeat), str(out), n=200, min_year=2021)
+    select_tracks.select(str(embeat), str(out), n=150, min_year=2000, max_year=2024, append=str(out),
+                         batch=5, sample="unpopular", keep_per_mille=1000, max_pct=0.3)
+    df = pl.read_parquet(out)
+    b5 = df.filter(pl.col("batch") == 5)
+    assert 100 <= b5.height <= 150
+    assert b5["pop_pct_year"].drop_nulls().max() <= 0.3 + 1e-9
+    assert df["track_id"].n_unique() == df.height
+    assert b5.columns == df.columns                                   # full rows were fetched
+
+
+def test_report_counts_low_popularity_with_audio(tmp_path, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("report", Path(__file__).resolve().parents[1] / "crawler" / "report.py")
+    report = importlib.util.module_from_spec(spec); spec.loader.exec_module(report)
+    m = pl.DataFrame({"track_id": [f"t{i}" for i in range(10)], "batch": [1] * 5 + [3] * 5,
+                      "status": ["done", "done", "no_match", "done", "no_preview"] * 2,
+                      "pop_pct_year": [0.05, 0.1, 0.2, 0.8, 0.25, 0.9, 0.15, 0.3, 0.5, 0.02]})
+    m.write_parquet(tmp_path / "manifest.parquet")
+    report.report(tmp_path / "manifest.parquet", 0.3)
+    text = capsys.readouterr().out
+    assert "7 selected, 3 with audio" in text
