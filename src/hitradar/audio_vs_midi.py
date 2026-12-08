@@ -6,6 +6,8 @@ Baseline: the same audio scored against the MIDI of OTHER tracks, to show what c
 
 Needs: manifest.parquet (crawl, from Azure), data/processed/midi_matches.parquet, GigaMIDI shards,
 and AZURE_STORAGE_CONNECTION_STRING in the environment (to download the previews).
+Previews that live in another account (e.g. the merged 2000-2025 crawl) can be read with `az login` access
+by setting AZURE_ACCOUNT_URL=https://<account>.blob.core.windows.net instead of the connection string.
 Previews are copyrighted: they go to data/interim (git-ignored), never commit them.
 
 Run:  python -m hitradar.audio_vs_midi --manifest path/to/manifest.parquet
@@ -130,17 +132,26 @@ def pick_links(scope: str) -> pd.DataFrame:
     return both.sort_values("r").drop_duplicates("track_id").drop(columns="r")
 
 
-def run(manifest: str, scope: str = "all", n_baseline: int = 5) -> pd.DataFrame:
+def container():
+    from azure.storage.blob import BlobServiceClient
+    name = os.environ.get("AZURE_CONTAINER", "deezer")
+    if url := os.environ.get("AZURE_ACCOUNT_URL"):
+        from azure.identity import AzureCliCredential
+        return BlobServiceClient(url, credential=AzureCliCredential()).get_container_client(name)
+    return BlobServiceClient.from_connection_string(os.environ["AZURE_STORAGE_CONNECTION_STRING"]).get_container_client(name)
+
+
+def run(manifest: str, scope: str = "all", n_baseline: int = 5, exclude: str | None = None) -> pd.DataFrame:
     m = pd.read_parquet(manifest)
     m = m[m.status == "done"]
     df = m.merge(pick_links(scope), on="track_id")
+    if exclude:  # tracks already scored in an earlier run
+        df = df[~df.track_id.isin(pd.read_parquet(exclude, columns=["track_id"]).track_id)]
     print(f"{len(df)} tracks with preview + MIDI ({scope}): {df.groupby(['source', 'level']).size().to_dict()}")
 
     cache = Path(repo_path("data/interim/audio_vs_midi_previews"))
     cache.mkdir(parents=True, exist_ok=True)
-    from azure.storage.blob import BlobServiceClient
-    cont = BlobServiceClient.from_connection_string(os.environ["AZURE_STORAGE_CONNECTION_STRING"]) \
-        .get_container_client(os.environ.get("AZURE_CONTAINER", "deezer"))
+    cont = container()
     for tid, bp in zip(df.track_id, df.blob_path):
         f = cache / f"{tid}.mp3"
         if not f.exists():
@@ -202,9 +213,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--scope", choices=["all", "title_artist"], default="all")
+    ap.add_argument("--exclude", help="parquet of an earlier run: skip the track_ids it already has")
     ap.add_argument("--out", default="data/processed/analysis/audio_vs_midi_{scope}.parquet")
     a = ap.parse_args()
-    res = run(a.manifest, a.scope)
+    res = run(a.manifest, a.scope, exclude=a.exclude)
     res.to_parquet(repo_path(a.out.format(scope=a.scope)), index=False)
     print(summary(res))
     for lvl, g in res.groupby("level"):
