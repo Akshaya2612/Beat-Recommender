@@ -15,7 +15,7 @@ and two Space settings:
   HF_TOKEN    secret, a read token that can see that (private) repo
 
 Model repo files (written by the notebook): head.pt, index.faiss, catalog.parquet,
-and for the style/groove slider: style.npy, style_center.npy, blend.json.
+and for the style/groove blend: style.npy, style_center.npy, blend.json.
 Optional bpm.parquet (track_id, bpm) from the Modal BPM job: catalog BPM measured with the same
 librosa function as your clip. With it, tempo breaks ties among the songs that sound closest.
 """
@@ -131,6 +131,7 @@ elif BLEND and "tempo_weight" in BLEND:                                  # chose
     CANDIDATES = int(BLEND.get("tempo_candidates", CANDIDATES))
 else:
     TEMPO_WEIGHT = 0.05
+TEMPO_MAX = 0.4          # right end of the slider: tempo decides the order among the closest-sounding songs
 
 DEVICE = "cuda" if (os.environ.get("SPACES_ZERO_GPU") or torch.cuda.is_available()) else "cpu"
 MERT = encoder.MertEncoder(device=DEVICE)
@@ -287,26 +288,27 @@ def card(row, score, rank, q_bpm, bpm):
     </div>"""
 
 
-def rank(q, groove_weight):
-    """Top songs by sound; then tempo breaks ties among the CANDIDATES closest ones.
+def rank(q, tempo_weight):
+    """Top songs by sound (style/groove mix fixed at the weight chosen on validation); then tempo
+    re-ranks the CANDIDATES closest ones, with a bonus of up to `tempo_weight` (the slider).
     Returns indices and their sound-similarity scores (what the bar shows)."""
     if q["style"] is not None:
-        a = 1.0 - float(groove_weight)
-        scores = a * (STYLE @ q["style"]) + (1 - a) * (GROOVE @ q["groove"])
+        scores = ALPHA * (STYLE @ q["style"]) + (1 - ALPHA) * (GROOVE @ q["groove"])
     else:
         scores = GROOVE @ q["groove"]
     if q.get("self") is not None:
         scores[q["self"]] = -np.inf
+    w = min(max(float(tempo_weight), 0.0), TEMPO_MAX)          # API callers can't push tempo past the slider's end
     k = min(CANDIDATES, len(scores))
     cand = np.argpartition(-scores, k - 1)[:k]
     cand = cand[np.isfinite(scores[cand])]
-    bonus = np.array([TEMPO_WEIGHT * tempo_closeness(q["bpm"], TEMPO[i]) for i in cand])
+    bonus = np.array([w * tempo_closeness(q["bpm"], TEMPO[i]) for i in cand])
     order = cand[np.argsort(-(scores[cand] + bonus))][:TOP_K]
     return order, scores[order]
 
 
-def render(q, groove_weight):
-    ids, scores = rank(q, groove_weight)
+def render(q, tempo_weight):
+    ids, scores = rank(q, tempo_weight)
     if not len(ids):
         return message("No songs match those filters. Loosen one of them.")
     bpm = q["bpm"]
@@ -319,9 +321,9 @@ def render(q, groove_weight):
     else:
         summary = ("<div class='br-summary'><div class='br-summary__bpm'>Your clip</div>"
                    "<div class='br-summary__sub'>tempo not detected</div></div>")
-    mix = (f" · mix: {100 - round(100 * groove_weight)}% style / {round(100 * groove_weight)}% groove"
-           if q["style"] is not None else "")
-    tie = (f" · tempo breaks ties among the {CANDIDATES} closest" if bpm and TEMPO_WEIGHT > 0 else "")
+    mix = ""
+    tie = (f" · tempo re-ranks the {CANDIDATES} closest (weight {float(tempo_weight):.2f})"
+           if bpm and float(tempo_weight) > 0 else " · sound only, tempo ignored" if bpm else "")
     note = (f"<p class='br-note'>{q['heard']}</p>" if q.get("heard") else "") + \
         f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}{tie}.</p>"
     cards = "".join(card(ROWS[i], float(s), r + 1, bpm, TEMPO[i]) for r, (i, s) in enumerate(zip(ids, scores)))
@@ -356,7 +358,7 @@ def identify_clip(audio_path):
     return _AUDD_SEEN[key]
 
 
-def search(audio_path, groove_weight):
+def search(audio_path, tempo_weight):
     if not audio_path:
         return message("Record or upload a clip first."), None
     i, heard = identify_clip(audio_path)
@@ -367,13 +369,13 @@ def search(audio_path, groove_weight):
             return message(f"That clip is {seconds:.1f} s. Record at least {MIN_SECONDS} seconds "
                            f"(10–15 is best)."), None
     q["heard"] = heard
-    return render(q, groove_weight), q
+    return render(q, tempo_weight), q
 
 
-def rerank(q, groove_weight):
+def rerank(q, tempo_weight):
     if q is None:
         return gr.update()
-    return render(q, groove_weight)
+    return render(q, tempo_weight)
 
 
 # ---------------------------------------------------------------------- UI
@@ -529,7 +531,7 @@ ABOUT = f"""<section class='br-about'><h2>About this project</h2><div class='br-
   <div><h3>A class project</h3><p>Built for Fundamentals of Machine Learning (UW MSIS 510).
      Non-commercial research and education work, not a product.</p></div>
   <div><h3>How it matches</h3><p>MERT audio embeddings turn your clip into numbers. We look for the nearest
-     of {index.ntotal:,} songs, mixing overall style with rhythmic groove.</p></div>
+     of {index.ntotal:,} songs by sound; the slider then lets tempo re-rank the closest ones.</p></div>
   <div><h3>Your clip</h3><p>It is used only to compute the match. Previews play through Spotify's own
      embedded player.</p></div></div>
   <p class='br-foot'><a href='https://github.com/Akshaya2612/Beat-Recommender' target='_blank' rel='noopener'>Source on GitHub</a>
@@ -541,10 +543,11 @@ with gr.Blocks(title="Beat Recommender (stage 4)", theme=THEME, css=CSS) as demo
         with gr.Column(scale=6, min_width=280):
             gr.HTML(HERO)
             audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Your clip")
-            slider = gr.Slider(0, 1, value=round(1 - ALPHA, 2), step=0.05, visible=STYLE is not None,
-                               label="Style ◀──▶ Groove", elem_id="br-slider",
-                               info="Left: overall sound and genre. Right: rhythm and feel (more robust "
-                                    "to mic noise). Starts at the mix chosen on validation data.")
+            slider = gr.Slider(0, TEMPO_MAX, value=round(min(TEMPO_WEIGHT, TEMPO_MAX), 2), step=0.05,
+                               label="Sound only ◀──▶ Match tempo", elem_id="br-slider",
+                               info="Left: the closest-sounding songs, whatever their tempo. Right: among those, "
+                                    "favour songs at your clip's tempo (or half/double time). Starts at the "
+                                    "weight chosen on validation data.")
             go = gr.Button("Find similar songs", variant="primary", size="lg", elem_id="br-go")
         with gr.Column(scale=5, min_width=280):
             gr.HTML(RING)

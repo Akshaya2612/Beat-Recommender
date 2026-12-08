@@ -29,7 +29,7 @@ encoder.MertEncoder = FakeMert
 sys.path.insert(0, os.path.join(ROOT, "demo"))
 import app  # noqa: E402
 
-print("slider visible:", app.STYLE is not None, "| default groove weight:", round(1 - app.ALPHA, 2))
+print("style/groove mix (fixed):", app.ALPHA, "| default tempo weight:", app.TEMPO_WEIGHT)
 for f in sys.argv[1:]:
     html_out, q = app.search(f, 1 - app.ALPHA)
     titles = re.findall(r"br-card__title", html_out)
@@ -38,8 +38,8 @@ for f in sys.argv[1:]:
           f"✓ badges: {html_out.count('✓')}")
     if q is not None and app.STYLE is not None:
         a = re.findall(r"</em> ([^<]+)</b>", app.rerank(q, 0.0))
-        b = re.findall(r"</em> ([^<]+)</b>", app.rerank(q, 1.0))
-        print(f"{'':16s}    slider all-style vs all-groove: {len(set(a) & set(b))}/10 songs in common")
+        b = re.findall(r"</em> ([^<]+)</b>", app.rerank(q, app.TEMPO_MAX))
+        print(f"{'':16s}    slider sound-only vs max tempo: {len(set(a) & set(b))}/10 songs in common")
 print(app.search(None, 0.5)[0])
 
 import time, urllib.request  # noqa: E402,E401
