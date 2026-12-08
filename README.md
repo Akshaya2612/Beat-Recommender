@@ -193,6 +193,7 @@ Analysis of the whole table and of the subsets using only metadata (Spotify audi
 | `05_models_and_proposals.ipynb` | Popularity baseline, supervised embedding experiment, and the list of proposed models |
 | `06_lyrics_llm.ipynb` | What lyrics add beyond metadata, a 48-song LLM labelling pilot, cost estimate, and whether it helps similarity / hit prediction |
 | `07_running_playlist_poc.ipynb` | POC: "a running playlist at 5:30 min/km" turned into a playlist (parse, pace to cadence, tempo match, arc), plus a check of how reliable the tempo is |
+| `08_audio_vs_midi.ipynb` | How well the audio of a song matches its real MIDI (tempo, drum pattern, pitch classes), for the 6,198 songs that have both. Uses the output of `hitradar.audio_vs_midi` instead of metadata only |
 
 To run them you need the data built as described above (`python -m hitradar.pipeline`, at least embeat plus the lyrics and MIDI links), and the dev dependencies (`python -m pip install -e ".[dev]"`, which now includes scikit-learn, scipy and seaborn). The first run of each notebook creates cached random samples in `data/processed/analysis/` (a few minutes in total, not versioned); later runs are fast. Shared code lives in `src/hitradar/analysis.py`. Notebook 06 uses `src/hitradar/llm_lyrics.py` and notebook 07 uses `src/hitradar/playlist_poc.py`.
 
@@ -202,7 +203,7 @@ The LLM parts are optional and were **not run against the API** in the notebooks
 
 ```
 configs/data.yaml          data source settings
-notebooks/                 proof-of-concept notebooks (poc*.ipynb) and the data analysis notebooks (01 to 07)
+notebooks/                 proof-of-concept notebooks (poc*.ipynb) and the data analysis notebooks (01 to 08)
 docs/data_sources.md       licenses and terms for every dataset
 environment.yml            conda environment (Option B)
 pyproject.toml             package metadata and dependencies
