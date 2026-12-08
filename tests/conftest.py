@@ -18,7 +18,8 @@ needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg
 # ----------------------------------------------------------- fake Deezer API
 class _DeezerHandler(BaseHTTPRequestHandler):
     """ISRC ending in ...0 -> not found, ...1 -> no preview, otherwise a match.
-    Every 37th request answers 'quota exceeded' like the real API."""
+    Every 37th request answers 'quota exceeded' like the real API, and every 11th preview
+    download answers 429 like the CDN."""
     calls = 0
     lock = threading.Lock()
 
@@ -43,6 +44,10 @@ class _DeezerHandler(BaseHTTPRequestHandler):
             data = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+        elif n % 11 == 0:                       # the preview CDN sometimes says "too many requests"
+            data = b"slow down"
+            self.send_response(429)
+            self.send_header("Retry-After", "0")
         else:
             data = b"\xff\xfb" + b"x" * 20000
             self.send_response(200)

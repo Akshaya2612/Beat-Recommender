@@ -35,6 +35,9 @@ log = logging.getLogger("crawler")
 
 
 # ---------------------------------------------------------------- rate limit
+CDN_PAUSE = 5.0   # first pause (s) after a CDN 429; doubles on each repeat, at most 120 s
+
+
 class RateLimiter:
     """Token bucket with a shared cooldown (used when Deezer says 'quota')."""
 
@@ -161,6 +164,7 @@ class Crawler:
         self.max_attempts = max_attempts
         self.stop = asyncio.Event()
         self.done_since_report = 0
+        self.cdn_slowdowns = 0
 
     async def lookup(self, isrc):
         """Returns (status, payload). Retries quota/5xx internally."""
@@ -185,6 +189,28 @@ class Crawler:
             return "ok", j
         raise RuntimeError("gave up after repeated quota/5xx responses")
 
+    async def download(self, url, tries=8):
+        """Preview MP3 from Deezer's CDN. A 429 (too many requests) or 5xx pauses ALL downloads,
+        honouring Retry-After when given and backing off further on repeats, then retries the same
+        URL. Before, a 429 counted as a failed attempt and the song was only retried on a later run."""
+        for k in range(tries):
+            await self.cdn.acquire()
+            r = await self.client.get(url)
+            if r.status_code == 429 or r.status_code >= 500:
+                try:
+                    wait = float(r.headers.get("Retry-After", ""))
+                except ValueError:
+                    wait = 0.0
+                wait = max(wait, min(120.0, CDN_PAUSE * 2 ** k))
+                if k == 0:
+                    log.info("CDN said %s, pausing downloads %.0fs", r.status_code, wait)
+                self.cdn.cooldown(wait)
+                self.cdn_slowdowns += 1
+                continue
+            r.raise_for_status()
+            return r
+        raise RuntimeError(f"CDN kept answering {r.status_code} after {tries} tries")
+
     async def process(self, track_id, isrc, attempts):
         try:
             status, j = await self.lookup(isrc)
@@ -197,9 +223,7 @@ class Crawler:
                 update(self.db, track_id, status="no_preview", attempts=attempts + 1, **meta)
                 return
 
-            await self.cdn.acquire()
-            r = await self.client.get(preview)
-            r.raise_for_status()
+            r = await self.download(preview)
             if len(r.content) < MIN_MP3_BYTES:
                 raise RuntimeError(f"preview too small ({len(r.content)} bytes)")
 
@@ -230,20 +254,29 @@ class Crawler:
             except asyncio.TimeoutError:
                 pass
             rate = self.done_since_report / max(1e-9, time.monotonic() - t0)
+            slow, self.cdn_slowdowns = self.cdn_slowdowns, 0
             self.done_since_report, t0 = 0, time.monotonic()
-            log.info("progress %s | %.1f previews/s", counts(self.db), rate)
+            log.info("progress %s | %.1f previews/s | CDN pauses %d", counts(self.db), rate, slow)
 
-    async def run(self, workers):
-        rows = self.db.execute(
-            "SELECT track_id, isrc, attempts FROM tracks "
-            "WHERE status IN ('pending','error') ORDER BY rowid"
-        ).fetchall()
-        log.info("%d tracks to do, writing to %s", len(rows), self.store.describe())
-        q = asyncio.Queue()
-        for row in rows:
-            q.put_nowait(row)
+    async def run(self, workers, retry_pause=60):
         rep = asyncio.create_task(self.reporter())
-        await asyncio.gather(*(self.worker(q) for _ in range(workers)))
+        for rnd in range(self.max_attempts):
+            # round 1: everything not finished; later rounds: songs that hit an error in this run
+            rows = self.db.execute(
+                "SELECT track_id, isrc, attempts FROM tracks "
+                "WHERE status IN ('pending','error') ORDER BY rowid"
+            ).fetchall()
+            if not rows:
+                break
+            if rnd:
+                log.info("retrying %d tracks that hit an error, after a %ds pause", len(rows), retry_pause)
+                await asyncio.sleep(retry_pause)
+            else:
+                log.info("%d tracks to do, writing to %s", len(rows), self.store.describe())
+            q = asyncio.Queue()
+            for row in rows:
+                q.put_nowait(row)
+            await asyncio.gather(*(self.worker(q) for _ in range(workers)))
         self.stop.set()
         await rep
 
@@ -254,6 +287,12 @@ async def cmd_run(a):
     logging.getLogger("azure").setLevel(logging.WARNING)
     db = open_db(a.db)
     load_tracks(db, a.tracks)
+    # songs that only failed because the CDN said "too many requests" get a fresh start
+    n = db.execute("UPDATE tracks SET status='pending', attempts=0, error=NULL "
+                   "WHERE status IN ('failed','error') AND error LIKE '%429%'").rowcount
+    db.commit()
+    if n:
+        log.info("retrying %d tracks that had only hit CDN rate limits (429)", n)
     store = make_store(a.local_dir)
     headers = {"User-Agent": f"uw-msis-510-class-project ({a.contact})"}
     limits = httpx.Limits(max_connections=a.workers * 2)

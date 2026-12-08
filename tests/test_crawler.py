@@ -31,6 +31,7 @@ def _args(tmp_path, **kw):
 def setup(tmp_path, deezer, monkeypatch):
     monkeypatch.delenv("AZURE_STORAGE_CONNECTION_STRING", raising=False)
     monkeypatch.setattr(crawler, "API", deezer + "/track/isrc:{}")
+    monkeypatch.setattr(crawler, "CDN_PAUSE", 0.01)
     _tracks(tmp_path / "tracks.parquet")
     return tmp_path
 
@@ -38,7 +39,7 @@ def setup(tmp_path, deezer, monkeypatch):
 def test_full_crawl_handles_quota_and_writes_manifest(setup):
     asyncio.run(crawler.cmd_run(_args(setup)))
     counts = crawler.counts(sqlite3.connect(setup / "state.db"))
-    assert counts == {"done": 160, "no_match": 20, "no_preview": 20}   # quota responses were retried
+    assert counts == {"done": 160, "no_match": 20, "no_preview": 20}   # quota and CDN 429s were retried
     assert len(list((setup / "out" / "previews").glob("*.mp3"))) == 160
     m = pl.read_parquet(setup / "out" / "manifest.parquet")
     assert m.height == 200 and m["status"].null_count() == 0
@@ -104,3 +105,15 @@ def test_export_with_nulls_before_values(tmp_path):
     asyncio.run(crawler.export(db, str(tmp_path / "tracks.parquet"), st))
     m = pl.read_parquet(io.BytesIO(st.data["manifest.parquet"]))
     assert m.height == 300 and m["error"].drop_nulls().to_list() == ["HTTP 429"] * 50
+
+
+def test_songs_failed_by_cdn_429_are_retried(setup):
+    asyncio.run(crawler.cmd_run(_args(setup)))
+    db = sqlite3.connect(setup / "state.db")
+    db.execute("UPDATE tracks SET status='failed', attempts=3, error='429 Too Many Requests' WHERE rowid <= 5")
+    db.execute("UPDATE tracks SET status='failed', attempts=3, error='something else' WHERE rowid = 6")
+    db.commit(); db.close()
+    asyncio.run(crawler.cmd_run(_args(setup)))
+    st = dict(sqlite3.connect(setup / "state.db").execute("SELECT rowid, status FROM tracks WHERE rowid <= 6").fetchall())
+    assert all(st[i] in ("done", "no_match", "no_preview") for i in range(1, 6))
+    assert st[6] == "failed"
