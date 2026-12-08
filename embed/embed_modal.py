@@ -16,7 +16,7 @@ Setup and usage: docs/02-embed.md. In short (from the embed/ folder):
     modal run embed_modal.py --limit 200              # quick trial
     modal run embed_modal.py --robust                 # robustness experiment
     modal run --detach embed_modal.py --augment       # degraded copies for training (head v2)
-    modal run --detach embed_modal.py --bpm           # librosa BPM of every preview (CPU only)
+    modal run --detach embed_modal.py --bpm           # librosa BPM of every preview (CPU only), all batches
 """
 import io
 import os
@@ -310,12 +310,17 @@ def run_all(model: str = "mert", shard_size: int = 2000, limit: int = 0):
 
 
 # ------------------------------------------------------------------ BPM (CPU)
+# Folders with <track_id>.mp3 previews: batches 1-2 (previews/) and batch 3, 1980-99 (santiago-copy/previews/).
+PREVIEW_PREFIXES = "previews/,santiago-copy/previews/"
+
 @app.function(
     image=bpm_image, cpu=2.0, memory=2048, secrets=[azure], timeout=3 * 3600,
     max_containers=60, retries=modal.Retries(max_retries=2, initial_delay=10.0),
 )
 def bpm_shard(part: str, track_ids: list) -> int:
     """librosa BPM for each preview, with the exact function the demo uses on your clip.
+    `track_ids` holds track ids (read from previews/<id>.mp3) or full blob names ending in .mp3
+    (e.g. santiago-copy/previews/<id>.mp3).
     Writes bpm/part-<part>.parquet (track_id, bpm; bpm is null when no beat was found)."""
     import sys
 
@@ -326,9 +331,11 @@ def bpm_shard(part: str, track_ids: list) -> int:
 
     cc = _container_client()
 
-    def fetch(tid):
+    def fetch(item):
+        name = item if item.endswith(".mp3") else f"previews/{item}.mp3"
+        tid = name.rsplit("/", 1)[-1][:-len(".mp3")]
         try:
-            return tid, encoder.decode(cc.download_blob(f"previews/{tid}.mp3").readall(), encoder.BPM_SR)
+            return tid, encoder.decode(cc.download_blob(name).readall(), encoder.BPM_SR)
         except Exception as e:  # noqa: BLE001
             print(f"skip {tid}: {e}")
             return tid, None
@@ -351,24 +358,31 @@ def bpm_shard(part: str, track_ids: list) -> int:
 
 
 @app.function(image=bpm_image, secrets=[azure], timeout=12 * 3600)
-def run_bpm(shard_size: int = 1000, limit: int = 0):
-    """BPM for every preview not done yet, then one combined file: bpm/all.parquet."""
+def run_bpm(shard_size: int = 1000, limit: int = 0, prefixes: str = PREVIEW_PREFIXES):
+    """BPM for every preview not done yet, then one combined file: bpm/all.parquet.
+    `prefixes`: comma-separated folders holding <track_id>.mp3 previews; the first one wins for a
+    track found in two folders."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
     cc = _container_client()
-    available = sorted(
-        b.name[len("previews/"):-len(".mp3")]
-        for b in cc.list_blobs(name_starts_with="previews/") if b.name.endswith(".mp3")
-    )
+    available = {}                                    # track_id -> blob name
+    for prefix in [p.strip().rstrip("/") + "/" for p in prefixes.split(",") if p.strip()]:
+        n = 0
+        for b in cc.list_blobs(name_starts_with=prefix):
+            rest = b.name[len(prefix):]
+            if b.name.endswith(".mp3") and "/" not in rest:
+                available.setdefault(rest[:-len(".mp3")], b.name)
+                n += 1
+        print(f"{prefix}: {n} previews")
     done = set()
     for b in cc.list_blobs(name_starts_with="bpm/part-"):
         if b.name.endswith(".ids"):
             done.update(cc.download_blob(b.name).readall().decode().split())
-    pending = [t for t in available if t not in done]
+    pending = [available[t] for t in sorted(available) if t not in done]
     if limit:
         pending = pending[:limit]
-    print(f"bpm: {len(available)} previews, {len(done)} already done, {len(pending)} to do")
+    print(f"bpm: {len(available)} previews, {len(done & available.keys())} already done, {len(pending)} to do")
 
     if pending:
         run = time.strftime("%Y%m%d-%H%M%S")
@@ -395,9 +409,10 @@ def run_bpm(shard_size: int = 1000, limit: int = 0):
 
 @app.local_entrypoint()
 def main(model: str = "mert", shard_size: int = 2000, limit: int = 0,
-         robust: bool = False, augment: bool = False, bpm: bool = False):
+         robust: bool = False, augment: bool = False, bpm: bool = False,
+         previews: str = PREVIEW_PREFIXES):
     if bpm:
-        run_bpm.remote(1000, limit)
+        run_bpm.remote(1000, limit, previews)
     elif robust:
         robustness.remote(model, limit or 1500)
     elif augment:

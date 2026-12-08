@@ -91,3 +91,20 @@ def test_bpm_shard_and_combined_file(patched, audio, monkeypatch):
     em.run_bpm._raw_f_(shard_size=2)
     allbpm = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["bpm/all.parquet"])))
     assert sorted(allbpm["track_id"].to_list()) == ["beat", "trk0", "trk1", "trk2"]   # short skipped
+
+
+def test_bpm_reads_every_preview_folder(patched, audio, monkeypatch):
+    pytest.importorskip("librosa")
+    patched.store["santiago-copy/previews/old0.mp3"] = audio["beat120.mp3"]   # batch 3 lives in another folder
+    patched.store["santiago-copy/previews/trk0.mp3"] = audio["beat120.mp3"]   # also in previews/: counted once
+    raw = em.bpm_shard._raw_f_
+
+    class Mapper:
+        @staticmethod
+        def starmap(args, return_exceptions=False):
+            return [raw(*a) for a in args]
+
+    monkeypatch.setattr(em, "bpm_shard", Mapper)
+    em.run_bpm._raw_f_(shard_size=2)
+    allbpm = pl.from_arrow(pq.read_table(io.BytesIO(patched.store["bpm/all.parquet"])))
+    assert sorted(allbpm["track_id"].to_list()) == ["old0", "trk0", "trk1", "trk2"]
