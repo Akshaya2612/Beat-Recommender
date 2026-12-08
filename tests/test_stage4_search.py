@@ -100,4 +100,4 @@ def test_builds_without_touching_stage3(tmp_path, monkeypatch):
     assert src.read_bytes() == before
     nb = json.loads((tmp_path / "s4.ipynb").read_text(encoding="utf8"))
     text = "\n".join("".join(c["source"]) for c in nb["cells"])
-    assert 'dest = "curated/"' in text and 'HF_REPO = ""' in text and "akshayaGPT" not in text
+    assert 'dest = "curated/"' in text and 'HF_REPO = "akshayaGPT/beat-recommender-stage4"' in text and "\"akshayaGPT/beat-recommender\"" not in text   # never the live model repo

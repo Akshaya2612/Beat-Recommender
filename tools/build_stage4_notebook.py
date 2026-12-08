@@ -28,7 +28,8 @@ INTRO = """
 DOWNLOAD = '''
 cc = None
 PREFIX = "merged/"                  # manifest + MERT embeddings of the merged catalog (stage 3 used the container root)
-EXTRA = ["embeddings/robust/", "embeddings/augmented/mert/"]     # Akshaya's degraded copies; songs outside merged are ignored
+EXTRA = ["embeddings/robust/", "embeddings/augmented/mert/",     # Akshaya's degraded copies; songs outside merged are ignored
+         "bpm/all.parquet"]                                       # librosa BPM (--bpm job), for the tempo tie-break
 ACCOUNT_URL = "https://fundamentalsofml510.blob.core.windows.net"
 if TEST_DATA:
     DATA = Path(TEST_DATA)
@@ -282,17 +283,17 @@ def build():
     def patch(i, old, new):
         assert old in cells[i].source, f"cell {i} has no {old!r}: did stage 3 change?"
         cells[i].source = cells[i].source.replace(old, new)
-    patch(42, 'HF_REPO = "akshayaGPT/beat-recommender"', 'HF_REPO = "akshayaGPT/beat-recommender-stage4"      # its own repo: never the live demo model')
+
     patch(0, "stage3_train_evaluate", "stage4_search_and_recs")
     patch(2, "huggingface_hub", "huggingface_hub azure-identity requests")
     assert cells[5].source.startswith("cc = None"), "cell 5 is no longer the download cell"
     cells[5].source = DOWNLOAD.strip()
     patch(41, 'dest = ("models/" if p.name in MODEL_FILES else "results/") + p.name',
           'dest = "curated/" + ("models/" if p.name in MODEL_FILES else "results/") + p.name     # never the root models/ or results/')
-    patch(42, 'HF_REPO = "akshayaGPT/beat-recommender"', 'HF_REPO = ""      # off: this notebook must not overwrite the live demo model')
+    patch(42, 'HF_REPO = "akshayaGPT/beat-recommender"', 'HF_REPO = "akshayaGPT/beat-recommender-stage4"      # its own repo: never the live demo model')
     patch(37, '["release_year", "popularity", "pop_pct_year", "batch", "tempo"]',
           '["release_year", "popularity", "pop_pct_year", "batch", "tempo", "key", "mode", "explicit", "energy", "valence", "danceability", "acousticness", "instrumentalness", "speechiness", "isrc", "deezer_id"]')   # the stage-4 demo filters on these
-    cells[40].source += "\n\nStage 4 writes under `curated/` and leaves the Hugging Face push off, so the live demo is untouched."
+    cells[40].source += "\n\nStage 4 writes under `curated/` and pushes to its own Hugging Face repo (`beat-recommender-stage4`), so the live demo model is untouched."
     cells.insert(2, nbf.v4.new_markdown_cell(INTRO.strip()))
     for kind, src in SECTIONS:
         cells.append((nbf.v4.new_markdown_cell if kind == "md" else nbf.v4.new_code_cell)(src.strip()))
