@@ -36,9 +36,16 @@ else:
     from azure.storage.blob import ContainerClient
     try:                            # a connection string / SAS secret, if you have one ...
         cc = ContainerClient.from_connection_string(get_secret_quiet("AZURE_CONN"), CONTAINER)
-    except KeyError:                # ... otherwise your own Azure login (run `az login` once; data role on the container)
-        from azure.identity import DefaultAzureCredential
-        cc = ContainerClient(ACCOUNT_URL, CONTAINER, credential=DefaultAzureCredential())
+    except KeyError:
+        if ENV in ("colab", "kaggle"):
+            # no `az login` in Colab/Kaggle: the secret is missing or this notebook has no access to it.
+            # Colab: key icon -> AZURE_CONN -> turn on "Notebook access" FOR THIS NOTEBOOK (each notebook asks
+            # separately). Or paste the connection string at the prompt below.
+            print("AZURE_CONN secret not available to this notebook")
+            cc = ContainerClient.from_connection_string(get_secret("AZURE_CONN"), CONTAINER)
+        else:                       # on your own machine: your Azure login (`az login` once; data role on the container)
+            from azure.identity import DefaultAzureCredential
+            cc = ContainerClient(ACCOUNT_URL, CONTAINER, credential=DefaultAzureCredential())
 
     def download(prefix, strip=""):
         n = 0
@@ -275,7 +282,7 @@ def build():
     def patch(i, old, new):
         assert old in cells[i].source, f"cell {i} has no {old!r}: did stage 3 change?"
         cells[i].source = cells[i].source.replace(old, new)
-
+    patch(42, 'HF_REPO = "akshayaGPT/beat-recommender"', 'HF_REPO = "akshayaGPT/beat-recommender-stage4"      # its own repo: never the live demo model')
     patch(0, "stage3_train_evaluate", "stage4_search_and_recs")
     patch(2, "huggingface_hub", "huggingface_hub azure-identity requests")
     assert cells[5].source.startswith("cc = None"), "cell 5 is no longer the download cell"
