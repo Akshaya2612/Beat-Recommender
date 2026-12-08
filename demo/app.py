@@ -93,6 +93,14 @@ index = faiss.read_index(files["index.faiss"])
 GROOVE = index.reconstruct_n(0, index.ntotal).astype(np.float32)      # [N, 128] unit vectors
 catalog = pl.read_parquet(files["catalog.parquet"])
 ROWS = catalog.to_dicts()
+# Spotify popularity (0-1, at crawl time) and the hit flag of the hit analysis: top 10% of popularity in its decade.
+POP = np.array([r["popularity"] if r.get("popularity") is not None else np.nan for r in ROWS], dtype=float)
+_DECADE = np.array([int(r["release_year"]) // 10 * 10 if r.get("release_year") else -1 for r in ROWS])
+HIT = np.zeros(len(ROWS), dtype=bool)
+for _d in np.unique(_DECADE):
+    _m = (_DECADE == _d) & np.isfinite(POP)
+    if _d >= 0 and _m.sum() >= 50:
+        HIT[_m] = POP[_m] >= np.quantile(POP[_m], 0.9)
 if "bpm.parquet" in files:                                            # same tool as the clip
     _bpm = dict(pl.read_parquet(files["bpm.parquet"]).select("track_id", "bpm").iter_rows())
     TEMPO = np.array([_bpm.get(r["track_id"]) or np.nan for r in ROWS], dtype=float)
@@ -177,7 +185,7 @@ def tempo_closeness(q, t):
     return max(0.0, 1.0 - err / TEMPO_TOL)
 
 
-def card(row, score, rank, q_bpm, bpm):
+def card(row, score, rank, q_bpm, bpm, hit=False):
     name, artist = html.escape(str(row["name"])), html.escape(str(row["artist"]))
     meta = [html.escape(str(row.get("genre") or ""))]
     if row.get("release_year"):
@@ -188,6 +196,12 @@ def card(row, score, rank, q_bpm, bpm):
         side = f"<b class='br-badge br-mono'>{bpm:.0f} BPM</b>"
         if rel:
             side += f" <span class='br-badge br-badge--green'>✓ {rel}</span>"
+    pop = row.get("popularity")
+    pop_line = ""
+    if pop is not None:
+        decade = f"{int(row['release_year']) // 10 * 10}s" if row.get("release_year") else ""
+        pop_line = (f"<span class='br-card__pop'>popularity {100 * float(pop):.0f}/100"
+                    + (f" · <b class='br-hit'>hit of the {decade}</b>" if hit and decade else "") + "</span>")
     fill = max(0.0, min(1.0, float(score))) * 100
     embed = f"https://open.spotify.com/embed/track/{html.escape(str(row['track_id']))}"
     return f"""
@@ -195,7 +209,7 @@ def card(row, score, rank, q_bpm, bpm):
       <div class="br-card__row">
         <div class="br-card__info"><b class="br-card__title"><em class="br-mono br-card__rank">{rank:02d}.</em> {name}</b>
           <span class="br-card__artist">{artist}</span>
-          <span class="br-card__meta">{' · '.join(m for m in meta if m)}</span></div>
+          <span class="br-card__meta">{' · '.join(m for m in meta if m)}</span>{pop_line}</div>
         <div class="br-card__side"><div class="br-card__badges">{side}</div>
           <div class="br-card__match"><span class="br-mono br-card__score">similarity {score:.2f}</span>
             <i class="br-bar"><i style="width:{fill:.0f}%"></i></i></div></div>
@@ -235,8 +249,11 @@ def render(q, tempo_weight):
     mix = ""
     tie = (f" · tempo re-ranks the {CANDIDATES} closest (weight {float(tempo_weight):.2f})"
            if bpm and float(tempo_weight) > 0 else " · sound only, tempo ignored" if bpm else "")
-    note = f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}{tie}.</p>"
-    cards = "".join(card(ROWS[i], float(s), r + 1, bpm, TEMPO[i]) for r, (i, s) in enumerate(zip(ids, scores)))
+    pops = POP[ids][np.isfinite(POP[ids])]
+    pop_note = (f" Popularity of these sound-alikes: {100 * pops.min():.0f} to {100 * pops.max():.0f} out of 100;"
+                f" {int(HIT[ids].sum())} of {len(ids)} were hits of their decade." if len(pops) else "")
+    note = f"<p class='br-note'>Matched {used} against {index.ntotal:,} songs{mix}{tie}.{pop_note}</p>"
+    cards = "".join(card(ROWS[i], float(s), r + 1, bpm, TEMPO[i], bool(HIT[i])) for r, (i, s) in enumerate(zip(ids, scores)))
     return summary + note + cards
 
 
@@ -349,6 +366,8 @@ footer { display: none !important; }
 .br-card__meta { display:inline-block; margin-top: 8px; color: var(--br-fog); font-size: 12px; line-height: 20px;
   background: rgb(255 255 255 / 5%); border-radius: 4px; padding: 0 6px; }
 .br-card__meta:empty { display: none; }
+.br-card__pop { display:block; margin-top: 6px; color: var(--br-ash); font-size: 12px; }
+.br-hit { color: var(--br-green); font-weight: 510; }
 .br-card__side { display:grid; gap: 10px; justify-items: end; white-space: nowrap; }
 .br-card__badges { display:flex; gap: 8px; }
 .br-badge { display:inline-flex; align-items:center; border-radius: 4px; background: rgb(255 255 255 / 5%);

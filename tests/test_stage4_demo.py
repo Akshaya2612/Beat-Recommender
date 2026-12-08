@@ -69,3 +69,14 @@ def test_search_render_and_audd_cache(app, tmp_path, monkeypatch):
     page, q = app.search(str(clip), 0.4)
     app.search(str(clip), 0.4)                                          # same clip again: no second AudD call
     assert len(calls) == 1 and q["self"] == 0 and "AudD heard" in page and page.count("br-card__row") == 10
+
+
+def test_recognised_song_is_shown_above_its_sound_alikes(app, tmp_path, monkeypatch):
+    clip = tmp_path / "known.wav"; clip.write_bytes(b"x")
+    monkeypatch.setattr(app, "identify_clip", lambda p: (5, "AudD heard: Song 5 - Artist 5"))
+    page, q = app.search(str(clip), 0.15)
+    assert q["self"] == 5
+    assert page.index("You played") < page.index("01.")                 # reference card first, then the matches
+    assert "sound like it are less popular" in page and "Popularity of these sound-alikes" in page
+    assert page.count("open.spotify.com/embed/track/sp00005") == 1       # the song itself is not a recommendation
+
