@@ -32,7 +32,7 @@ az container create -g "$RG" -n "$ACI_NAME" -l "$LOC" \
   --environment-variables AZURE_CONTAINER="$BLOB_CONTAINER" CONTACT="$CONTACT" \
       N_TRACKS="${N_TRACKS:-100000}" MIN_YEAR="${MIN_YEAR:-2021}" MAX_YEAR="${MAX_YEAR:-}" \
       APPEND_BATCH="${APPEND_BATCH:-}" SAMPLE="${SAMPLE:-top}" API_RATE="${API_RATE:-8}" \
-      IDS_FILE="${IDS_FILE:-}" MAX_PCT="${MAX_PCT:-}" \
+      IDS_FILE="${IDS_FILE:-}" MAX_PCT="${MAX_PCT:-}" CDN_RATE="${CDN_RATE:-8}" \
   --command-line "bash /mnt/work/run.sh" -o none
 
 echo "Started. Check progress with: bash crawler/azure/status.sh"
