@@ -172,6 +172,12 @@ def lead_artist(s):
 
 
 _artist = [lead_artist(r.get("artist")) for r in ROWS]
+# For filtering results: the same song under another release (single vs album, remaster, clean/explicit) shares its
+# normalized title + lead artist. When AudD names the song, its artist's other songs are left out too (set the Space
+# variable EXCLUDE_SAME_ARTIST=0 to keep them), so the list is "other artists that sound like it", as in the evaluation.
+ARTIST_KEY = np.array(_artist, dtype=object)
+TITLE_KEY = np.array([norm(r.get("name")) for r in ROWS], dtype=object)
+EXCLUDE_SAME_ARTIST = os.environ.get("EXCLUDE_SAME_ARTIST", "1") != "0"
 BY_TITLE = {}
 for _i, _r in enumerate(ROWS):
     BY_TITLE.setdefault(norm(_r.get("name")), []).append(_i)
@@ -310,14 +316,26 @@ def rank(q, tempo_weight):
         scores = ALPHA * (STYLE @ q["style"]) + (1 - ALPHA) * (GROOVE @ q["groove"])
     else:
         scores = GROOVE @ q["groove"]
-    if q.get("self") is not None:
-        scores[q["self"]] = -np.inf
+    s = q.get("self")
+    if s is not None:                                          # the recognised song: never recommend it back
+        same = (TITLE_KEY == TITLE_KEY[s]) & (ARTIST_KEY == ARTIST_KEY[s])
+        if EXCLUDE_SAME_ARTIST and ARTIST_KEY[s]:
+            same |= ARTIST_KEY == ARTIST_KEY[s]
+        scores = np.where(same, -np.inf, scores)
+        scores[s] = -np.inf
     w = min(max(float(tempo_weight), 0.0), TEMPO_MAX)          # API callers can't push tempo past the slider's end
     k = min(CANDIDATES, len(scores))
     cand = np.argpartition(-scores, k - 1)[:k]
     cand = cand[np.isfinite(scores[cand])]
     bonus = np.array([w * tempo_closeness(q["bpm"], TEMPO[i]) for i in cand])
-    order = cand[np.argsort(-(scores[cand] + bonus))][:TOP_K]
+    order, seen = [], set()
+    for i in cand[np.argsort(-(scores[cand] + bonus))]:        # one entry per song: skip other releases of it
+        key = (TITLE_KEY[i], ARTIST_KEY[i])
+        if key not in seen:
+            seen.add(key); order.append(i)
+            if len(order) == TOP_K:
+                break
+    order = np.array(order, dtype=int)
     return order, scores[order]
 
 

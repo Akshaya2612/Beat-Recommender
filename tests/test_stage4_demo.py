@@ -80,3 +80,13 @@ def test_recognised_song_is_shown_above_its_sound_alikes(app, tmp_path, monkeypa
     assert "sound like it are less popular" in page and "Popularity of these sound-alikes" in page
     assert page.count("open.spotify.com/embed/track/sp00005") == 1       # the song itself is not a recommendation
 
+
+def test_recognised_song_and_its_artist_are_not_recommended(app):
+    q = app.catalog_query(5)
+    ids, _ = app.rank(q, 0.15)
+    assert len(ids) == app.TOP_K
+    assert 5 not in ids
+    assert all(app.ARTIST_KEY[i] != app.ARTIST_KEY[5] for i in ids)          # other artists only
+    keys = [(app.TITLE_KEY[i], app.ARTIST_KEY[i]) for i in ids]
+    assert len(set(keys)) == len(keys)                                       # no song listed twice
+
