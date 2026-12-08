@@ -24,6 +24,13 @@ dataset's terms on Hugging Face (it is gated).
 """
 import argparse
 import os
+import time
+
+T0 = time.time()
+
+
+def step(msg):
+    print(f"[select {time.time() - T0:5.0f}s] {msg}", flush=True)
 from pathlib import Path
 
 import polars as pl
@@ -133,7 +140,9 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
     elif sample in ("balanced", "unpopular"):
         # Pick from a hash subset using only 4 light columns (the container has 4 GB of RAM;
         # all 34 columns of millions of rows would not fit), then fetch full rows for the picks.
+        step("scanning all songs for the candidate pool (the slow part: several minutes)...")
         pool = _collect(lf.filter(_hash_keep(keep_per_mille)).select(LIGHT))
+        step(f"candidate pool: {pool.height:,} songs")
         pool = (pool.sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
                     .with_columns(pl.col("track_id").hash(seed=3).alias("_h")))
         if sample == "balanced":
@@ -145,13 +154,16 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
             keys = ["release_year", "cell"]
         else:
             # only songs in the bottom max_pct of their own release year, spread evenly over years
+            step("popularity cut points per year...")
             quant = year_quantiles(data_dir)
+            step("placing each candidate within its year...")
             pool = add_year_percentile(pool, quant).filter(pl.col("pop_pct_year") <= max_pct)
             print(f"songs at or below the {max_pct:.0%} popularity mark of their year in the pool: {pool.height:,}")
             per = max(1, -(-n // max(1, pool["release_year"].n_unique())))
             keys = ["release_year"]
         picked = (pool.sort("_h").group_by(keys, maintain_order=True).head(per)
                       .sort("_h").head(n)["track_id"])
+        step(f"fetching full rows for {picked.len():,} picked songs (another scan)...")
         df = (_collect(lf.filter(pl.col("track_id").is_in(picked.implode())))
                 .sort("track_id").unique(subset="track_id", keep="first", maintain_order=True)
                 .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
@@ -170,6 +182,7 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
     if existing is not None:
         existing = existing.drop([c for c in ("pop_pct_year",) if c in existing.columns])
         df = pl.concat([existing, df.select(existing.columns)], how="vertical_relaxed")
+    step("writing tracks.parquet...")
     if sample != "unpopular" or ids is not None:
         quant = year_quantiles(data_dir)
     quant.write_parquet(Path(out).with_name("year_popularity_quantiles.parquet"))
@@ -206,6 +219,7 @@ def main():
     p.add_argument("--ids", default=None,
                    help="csv/parquet with a track_id column: select exactly these songs (any year)")
     a = p.parse_args()
+    step("checking the embeat download...")
     download(a.data_dir)
     select(a.data_dir, a.out, a.n, a.min_year, a.max_year, a.append, a.batch, a.sample, ids=a.ids,
            max_pct=a.max_pct)

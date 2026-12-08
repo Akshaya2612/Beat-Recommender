@@ -21,13 +21,13 @@ YEARS=(--min-year "${MIN_YEAR:-2021}" --sample "${SAMPLE:-top}")
 
 if [ ! -f tracks.parquet ]; then
   echo "selecting tracks (downloads ~9.5 GB once)..."
-  python select_tracks.py --data-dir "$WORK/embeat_raw" --out tracks.parquet \
+  python -u select_tracks.py --data-dir "$WORK/embeat_raw" --out tracks.parquet \
     --n "${N_TRACKS:-100000}" "${YEARS[@]}"
   rm -rf "$WORK/embeat_raw"
 elif [ -n "${APPEND_BATCH:-}" ] && [ ! -f ".batch-${APPEND_BATCH}.selected" ]; then
   echo "adding batch ${APPEND_BATCH} to tracks.parquet (downloads ~9.5 GB once)..."
   cp tracks.parquet "tracks.before-batch-${APPEND_BATCH}.parquet"
-  python select_tracks.py --data-dir "$WORK/embeat_raw" --append tracks.parquet \
+  python -u select_tracks.py --data-dir "$WORK/embeat_raw" --append tracks.parquet \
     --batch "$APPEND_BATCH" --out tracks.parquet --n "${N_TRACKS:-100000}" "${YEARS[@]}"
   touch ".batch-${APPEND_BATCH}.selected"
   rm -rf "$WORK/embeat_raw"
