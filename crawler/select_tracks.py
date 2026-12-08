@@ -112,28 +112,39 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
             raise SystemExit(f"batch {batch} is already in {append}; pick a new --batch number")
 
     valid_isrc = pl.col("isrc").is_not_null() & (pl.col("isrc").str.len_chars() == 12)
-    if ids is not None:
-        # an explicit list (e.g. songs that have a MIDI file): any year, remasters allowed
-        wanted = read_ids(ids)
+    files = sorted(str(f) for f in Path(data_dir).rglob("*.parquet")) or [f"{data_dir}/**/*.parquet"]
+    wanted = read_ids(ids) if ids is not None else None
+    if wanted is not None:
         print(f"{ids}: {wanted.len():,} track_ids requested")
-        lf = pl.scan_parquet(f"{data_dir}/**/*.parquet").filter(
-            pl.col("track_id").is_in(wanted.implode()) & valid_isrc)
-    else:
-        year = pl.col("release_year") >= min_year
-        if max_year is not None:
-            year = year & (pl.col("release_year") <= max_year)
-        lf = (
-            pl.scan_parquet(f"{data_dir}/**/*.parquet")
-            .filter(
+
+    def make_lf(src):
+        if wanted is not None:
+            # an explicit list (e.g. songs that have a MIDI file): any year, remasters allowed
+            out = pl.scan_parquet(src).filter(pl.col("track_id").is_in(wanted.implode()) & valid_isrc)
+        else:
+            year = pl.col("release_year") >= min_year
+            if max_year is not None:
+                year = year & (pl.col("release_year") <= max_year)
+            out = pl.scan_parquet(src).filter(
                 year
                 & valid_isrc
                 & ~pl.col("track_name").str.contains(REISSUE)
                 & ~pl.col("album_name").str.contains(REISSUE)
             )
-        )
-    if existing is not None:   # never re-select a recording we already have
-        lf = lf.filter(~pl.col("isrc").is_in(existing["isrc"].implode())
-                       & ~pl.col("track_id").is_in(existing["track_id"].implode()))
+        if existing is not None:   # never re-select a recording we already have
+            out = out.filter(~pl.col("isrc").is_in(existing["isrc"].implode())
+                             & ~pl.col("track_id").is_in(existing["track_id"].implode()))
+        return out
+
+    def each_file(fn):
+        # one input file at a time keeps peak memory to a single file's worth
+        parts = []
+        for i, f in enumerate(files, 1):
+            parts.append(_collect(fn(make_lf(f))))
+            step(f"  file {i}/{len(files)} done")
+        return pl.concat(parts, how="vertical_relaxed")
+
+    lf = make_lf(f"{data_dir}/**/*.parquet")
     if ids is not None:
         df = (_collect(lf).sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
                 .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
@@ -141,7 +152,7 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
         # Pick from a hash subset using only 4 light columns (the container has 4 GB of RAM;
         # all 34 columns of millions of rows would not fit), then fetch full rows for the picks.
         step("scanning all songs for the candidate pool (the slow part: several minutes)...")
-        pool = _collect(lf.filter(_hash_keep(keep_per_mille)).select(LIGHT))
+        pool = each_file(lambda x: x.filter(_hash_keep(keep_per_mille)).select(LIGHT))
         step(f"candidate pool: {pool.height:,} songs")
         pool = (pool.sort("track_id").unique(subset="isrc", keep="first", maintain_order=True)
                     .with_columns(pl.col("track_id").hash(seed=3).alias("_h")))
@@ -164,7 +175,7 @@ def select(data_dir, out, n=100_000, min_year=2021, max_year=None, append=None, 
         picked = (pool.sort("_h").group_by(keys, maintain_order=True).head(per)
                       .sort("_h").head(n)["track_id"])
         step(f"fetching full rows for {picked.len():,} picked songs (another scan)...")
-        df = (_collect(lf.filter(pl.col("track_id").is_in(picked.implode())))
+        df = (each_file(lambda x: x.filter(pl.col("track_id").is_in(picked.implode())))
                 .sort("track_id").unique(subset="track_id", keep="first", maintain_order=True)
                 .with_columns(pl.lit(batch, dtype=pl.Int32).alias("batch")))
     else:

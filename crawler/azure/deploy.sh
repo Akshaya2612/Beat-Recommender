@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Upload the crawler to the file share and start it as a container job.
 #   CONTACT=you@uw.edu bash crawler/azure/deploy.sh
-# Optional: N_TRACKS (100000), MIN_YEAR (2021), MAX_YEAR, API_RATE (8, keep <= 10)
+# Optional: N_TRACKS (100000), MIN_YEAR (2021), MAX_YEAR, API_RATE (8, keep <= 10),
+#   CPU (1) and MEMORY in GB (4): use CPU=2 MEMORY=16 when picking a balanced/unpopular batch
 # Add a batch to an existing crawl (keeps everything already crawled):
 #   APPEND_BATCH=2 MIN_YEAR=2000 MAX_YEAR=2020 CONTACT=you@uw.edu bash crawler/azure/deploy.sh
 # Popularity-balanced sample (hits AND flops), for popularity prediction:
@@ -23,7 +24,7 @@ upload_crawler_code "$KEY"
 
 echo "Starting container job '$ACI_NAME'..."
 az container create -g "$RG" -n "$ACI_NAME" -l "$LOC" \
-  --image "$IMAGE" --os-type Linux --cpu 1 --memory 4 \
+  --image "$IMAGE" --os-type Linux --cpu "${CPU:-1}" --memory "${MEMORY:-4}" \
   --restart-policy OnFailure \
   --azure-file-volume-account-name "$SA" --azure-file-volume-account-key "$KEY" \
   --azure-file-volume-share-name "$SHARE" --azure-file-volume-mount-path /mnt/work \
