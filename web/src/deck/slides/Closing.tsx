@@ -1,5 +1,5 @@
 import { HOME_PATH, route } from '../../router';
-import { Reveal, SlideFrame, useSlide } from '../SlideKit';
+import { Reveal, useSlide } from '../SlideKit';
 
 const NOTES = [
   [
@@ -43,9 +43,20 @@ export function TrySlide() {
 }
 
 export function ClosingSlide() {
+  const { number } = useSlide();
   return (
-    <SlideFrame kicker="Use of this project" title="Purpose, rights and credits" layout="stack">
-      <div className="closing">
+    <div className="slide__inner try">
+      <div className="try__block closing">
+        <div className="closing__head">
+          <Reveal>
+            <p className="slide__kicker mono">
+              {String(number).padStart(2, '0')} · Use of this project
+            </p>
+          </Reveal>
+          <Reveal i={1}>
+            <h2 className="slide__title">Purpose, rights and credits</h2>
+          </Reveal>
+        </div>
         <div className="closing__notes">
           {NOTES.map(([title, text], i) => (
             <Reveal key={title} i={2 + i} className="closing__note">
@@ -58,6 +69,6 @@ export function ClosingSlide() {
           <p className="mono">© 2026 Beat Recommender team</p>
         </Reveal>
       </div>
-    </SlideFrame>
+    </div>
   );
 }

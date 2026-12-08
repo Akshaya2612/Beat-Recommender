@@ -1365,3 +1365,14 @@
 .try__cta .try__link {
   font-size: clamp(15px, 2.4dvh, 18px);
 }
+
+/* The closing slide centers its title together with the notes, so they sit close. */
+.try__block.closing {
+  justify-items: stretch;
+  gap: clamp(20px, 5dvh, 44px);
+}
+
+.closing__head {
+  display: grid;
+  gap: 8px;
+}
