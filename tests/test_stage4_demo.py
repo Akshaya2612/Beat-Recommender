@@ -81,12 +81,16 @@ def test_recognised_song_is_shown_above_its_sound_alikes(app, tmp_path, monkeypa
     assert page.count("open.spotify.com/embed/track/sp00005") == 1       # the song itself is not a recommendation
 
 
-def test_recognised_song_and_its_artist_are_not_recommended(app):
+def test_recognised_song_is_not_recommended_back(app, monkeypatch):
     q = app.catalog_query(5)
-    ids, _ = app.rank(q, 0.15)
-    assert len(ids) == app.TOP_K
-    assert 5 not in ids
-    assert all(app.ARTIST_KEY[i] != app.ARTIST_KEY[5] for i in ids)          # other artists only
-    keys = [(app.TITLE_KEY[i], app.ARTIST_KEY[i]) for i in ids]
-    assert len(set(keys)) == len(keys)                                       # no song listed twice
-
+    app.TITLE_KEY[7], app.ARTIST_KEY[7] = app.TITLE_KEY[5], app.ARTIST_KEY[5]    # row 7: another release of song 5
+    try:
+        ids, _ = app.rank(q, 0.15)
+        assert len(ids) == app.TOP_K and 5 not in ids and 7 not in ids
+        keys = [(app.TITLE_KEY[i], app.ARTIST_KEY[i]) for i in ids]
+        assert len(set(keys)) == len(keys)                                   # no song listed twice
+        monkeypatch.setattr(app, "EXCLUDE_SAME_ARTIST", True)                # optional: other artists only
+        ids, _ = app.rank(q, 0.15)
+        assert all(app.ARTIST_KEY[i] != app.ARTIST_KEY[5] for i in ids)
+    finally:
+        app.TITLE_KEY[7] = app.norm(app.ROWS[7]["name"]); app.ARTIST_KEY[7] = app.lead_artist(app.ROWS[7]["artist"])

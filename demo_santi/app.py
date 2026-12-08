@@ -173,11 +173,11 @@ def lead_artist(s):
 
 _artist = [lead_artist(r.get("artist")) for r in ROWS]
 # For filtering results: the same song under another release (single vs album, remaster, clean/explicit) shares its
-# normalized title + lead artist. When AudD names the song, its artist's other songs are left out too (set the Space
-# variable EXCLUDE_SAME_ARTIST=0 to keep them), so the list is "other artists that sound like it", as in the evaluation.
+# normalized title + lead artist; it is never recommended back. The artist's OTHER songs stay in (a lesser-known song
+# by the same artist is a fair find); set the Space variable EXCLUDE_SAME_ARTIST=1 to show other artists only.
 ARTIST_KEY = np.array(_artist, dtype=object)
 TITLE_KEY = np.array([norm(r.get("name")) for r in ROWS], dtype=object)
-EXCLUDE_SAME_ARTIST = os.environ.get("EXCLUDE_SAME_ARTIST", "1") != "0"
+EXCLUDE_SAME_ARTIST = os.environ.get("EXCLUDE_SAME_ARTIST", "0") == "1"
 BY_TITLE = {}
 for _i, _r in enumerate(ROWS):
     BY_TITLE.setdefault(norm(_r.get("name")), []).append(_i)
