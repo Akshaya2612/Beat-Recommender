@@ -10,7 +10,7 @@ LOG="$WORK/logs/run-$(date +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$LOG") 2>&1
 
 echo "installing packages..."
-pip install -q --no-cache-dir --root-user-action=ignore polars httpx azure-storage-blob huggingface_hub
+pip install -q --no-cache-dir --root-user-action=ignore polars numpy httpx azure-storage-blob huggingface_hub
 
 YEARS=(--min-year "${MIN_YEAR:-2021}" --sample "${SAMPLE:-top}")
 [ -n "${MAX_YEAR:-}" ] && YEARS+=(--max-year "$MAX_YEAR")
