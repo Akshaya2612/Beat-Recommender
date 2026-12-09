@@ -1,0 +1,59 @@
+From 23277a0bfae421453ad1dd672b498c0592242f89 Mon Sep 17 00:00:00 2001
+From: Akshaya2612 <akshaya2612@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 19:54:54 -0800
+Subject: [PATCH] Deck: consistent genre-agreement numbers; who could use it
+
+- Conclusions: 0.32 -> 0.49 (frozen MERT -> head), matching Methods; Spotify features 0.22 kept as context
+- Fix chart label: final 0.48 (head v2 0.49)
+- Conclusions: one line on who could use it
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/deck/slides/Conclusions.tsx | 9 ++++++++-
+ web/src/deck/slides/Fix.tsx         | 2 +-
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/web/src/deck/slides/Conclusions.tsx b/web/src/deck/slides/Conclusions.tsx
+index 80adea4..c30ef05 100644
+--- a/web/src/deck/slides/Conclusions.tsx
++++ b/web/src/deck/slides/Conclusions.tsx
+@@ -4,7 +4,7 @@ const COLUMNS = [
+   [
+     'What we found',
+     [
+-      'Sounding alike is learnable from audio alone: genre agreement 0.22 → 0.48 on artists the model never heard, and it holds up under simulated phone sound.',
++      'Sounding alike is learnable from audio alone: genre agreement 0.32 → 0.49 on artists the model never heard (frozen MERT → our head; Spotify’s features 0.22), and it holds up under simulated phone sound.',
+       'Sound predicts hits only modestly (AUC 0.72 across all songs) and the artist far better (0.91); among popular songs, our audio adds 0.01 and the artist 0.12.',
+       'Our first model was right for the wrong reason. Trying to break our own model was the most useful test.',
+     ],
+@@ -47,6 +47,13 @@ export function ConclusionsSlide() {
+         ))}
+       </div>
+       <Reveal i={5}>
++        <p className="panel__text">
++          Who could use it: playlist curators and A&amp;R scouts looking for unheard artists who
++          sound like what already works, and new artists looking for the audience of the stars they
++          sound like.
++        </p>
++      </Reveal>
++      <Reveal i={6}>
+         <p className="panel__text mono hook__source">
+           UW MSIS 510 coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept
+           private, never redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not
+diff --git a/web/src/deck/slides/Fix.tsx b/web/src/deck/slides/Fix.tsx
+index efea410..eb20cea 100644
+--- a/web/src/deck/slides/Fix.tsx
++++ b/web/src/deck/slides/Fix.tsx
+@@ -13,7 +13,7 @@ export function FixSlide() {
+     >
+       <Reveal i={3} className="panel chartpanel">
+         <h3 className="panel__title">Top-10 agreement on unseen artists (273,676 songs)</h3>
+-        <ChartBox label="Grouped bars: the final system keeps head v2's genre agreement (0.48) and gets tempo agreement back to 0.83">
++        <ChartBox label="Grouped bars: the final system keeps genre agreement at 0.48 (head v2: 0.49) and gets tempo agreement back to 0.83">
+           {(ratio) => (
+             <Bars
+               showValue
+-- 
+2.43.0
+
