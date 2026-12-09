@@ -1,0 +1,45 @@
+/*
+ * Maps the chart library's color variables onto the site palette, only inside the deck.
+ * The library reads these through Tailwind (see styles/tailwind.css).
+ */
+.deck {
+  --chart-1: #02b8cc;
+  --chart-2: #6366f1;
+  --chart-3: #8b5cf6;
+  --chart-4: #8a8f98;
+  --chart-5: #ffffff;
+  --chart-positive: #27a644;
+  --chart-negative: #eb5757;
+  --chart-background: #0f1011;
+  --chart-foreground: #d0d6e0;
+  --chart-foreground-muted: #8a8f98;
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: rgb(255 255 255 / 30%);
+  --chart-grid: rgb(255 255 255 / 8%);
+  --chart-brush-border: var(--chart-grid);
+  --chart-label: #8a8f98;
+  --chart-scale-mix: #0f1011;
+  --chart-scale-01: #23252a;
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --chart-scale-05: var(--chart-1);
+  --chart-scale-pattern-color: #0f1011;
+  --chart-indicator-color: #ffffff;
+  --chart-indicator-secondary-color: #0f1011;
+  --chart-marker-background: #161718;
+  --chart-marker-border: #383b3f;
+  --chart-marker-foreground: #e5e5e6;
+  --chart-marker-badge-background: #ffffff;
+  --chart-marker-badge-foreground: #08090a;
+  --chart-segment-background: rgb(255 255 255 / 6%);
+  --chart-segment-line: rgb(255 255 255 / 25%);
+  --chart-tooltip-background: #161718;
+  --chart-tooltip-foreground: #e5e5e6;
+  --chart-tooltip-muted: #8a8f98;
+  --foreground: #ffffff;
+  --popover: #161718;
+  --popover-foreground: #e5e5e6;
+  --muted-foreground: #8a8f98;
+}

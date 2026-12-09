@@ -1,0 +1,17 @@
+.error-notice {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgb(235 87 87 / 9%);
+  box-shadow: inset 2px 0 0 var(--color-coral-red);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-notice__title {
+  color: var(--color-coral-red);
+  font-weight: 510;
+}
+
+.error-notice__detail {
+  color: var(--color-fog);
+}

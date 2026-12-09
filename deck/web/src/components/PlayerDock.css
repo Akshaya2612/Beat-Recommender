@@ -1,0 +1,26 @@
+.player-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 10;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  background: var(--color-obsidian);
+  box-shadow:
+    var(--inset-border),
+    0 4px 32px rgb(8 9 10 / 60%);
+}
+
+.player-dock__host iframe {
+  display: block;
+  border-radius: var(--radius-md);
+}
+
+.player-dock__error {
+  padding: 8px;
+  color: var(--color-coral-red);
+  font-size: 13px;
+}

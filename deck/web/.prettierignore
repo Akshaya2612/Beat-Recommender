@@ -1,0 +1,7 @@
+dist
+node_modules
+package-lock.json
+src/components/charts
+src/components/shimmering-text.tsx
+src/lib/utils.ts
+src/styles/tailwind.css

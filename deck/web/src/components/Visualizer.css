@@ -1,0 +1,49 @@
+.visualizer {
+  --level: 0.15;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.visualizer__canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* An aurora ring that drifts slowly, swells with the sound and spins faster while thinking. */
+.visualizer__glow {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgb(2 184 204 / 55%),
+    rgb(99 102 241 / 55%),
+    rgb(139 92 246 / 55%),
+    rgb(2 184 204 / 55%)
+  );
+  filter: blur(56px);
+  mask-image: radial-gradient(circle, transparent 26%, #000 42%, transparent 72%);
+  opacity: calc(0.22 + var(--level) * 0.78);
+  transform: scale(calc(0.88 + var(--level) * 0.16));
+  animation: aurora-spin 18s linear infinite;
+  transition: opacity 0.3s;
+}
+
+.visualizer--thinking .visualizer__glow {
+  animation-duration: 3.5s;
+}
+
+@keyframes aurora-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visualizer__glow {
+    animation: none;
+  }
+}
