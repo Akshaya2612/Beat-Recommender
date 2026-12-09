@@ -210,3 +210,42 @@ export const genreProbe = [
   { features: 'MERT, frozen', accuracy: 0.475 },
   { features: 'MERT + our head (v2)', accuracy: 0.572 },
 ];
+
+/**
+ * Is it just our ear? Hit radar demo on the stage 4 model (2026-12-09 screenshot, tempo weight 0.25):
+ * Blank Space (AudD-identified, catalog vector) -> top match All You Had To Do Was Stay.
+ * Popularity is Spotify's 0-100 in the Embeat snapshot; "hit" = top 10% of its decade.
+ */
+export const earPair = {
+  catalog: 273676,
+  similarity: 0.84,
+  songs: [
+    {
+      title: 'Blank Space',
+      artist: 'Taylor Swift',
+      year: 2014,
+      bpm: 96,
+      popularity: 72,
+      hit: true,
+    },
+    {
+      title: 'All You Had To Do Was Stay',
+      artist: 'Taylor Swift',
+      year: 2014,
+      bpm: 97,
+      popularity: 52,
+      hit: false,
+    },
+  ],
+} as const;
+
+/**
+ * Hits among 10 songs (Beat-Recommender notebooks/stage5_hidden_gems.ipynb, run 1, 2026-12-09).
+ * "A hit's 10 closest": the 10 closest-sounding catalog songs by other artists (frozen MERT style space),
+ * averaged over catalog hits. "10 random songs": 10 x the catalog hit rate.
+ * To recheck: rerun with same-title neighbours (covers) and functional audio excluded.
+ */
+export const hitNeighbours = [
+  { group: '10 random songs', hits: 1.1 },
+  { group: 'A hit’s 10 closest-sounding', hits: 1.28 },
+];

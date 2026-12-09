@@ -9,6 +9,7 @@ import { CrawlSlide } from './Crawl';
 import { DataSlide } from './Data';
 import { EdaArtistsSlide, EdaGenreSlide, EdaWordsSlide, EdaYearsSlide } from './Eda';
 import { FixSlide } from './Fix';
+import { GemsSlide } from './Gems';
 import { HeardSlide } from './Heard';
 import { MertSlide } from './Mert';
 import { MethodsSlide } from './Methods';
@@ -19,6 +20,7 @@ import { PopularitySlide } from './Popularity';
 import { QuestionsSlide } from './Questions';
 import { ResultsSlide } from './Results';
 import { TitleSlide } from './Title';
+import { TryQrSlide } from './TryQr';
 
 /**
  * The talk: Santi's opening (goal, data, Azure, copyright, crawl), the merged exploratory analysis,
@@ -46,7 +48,9 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
   { id: 'fix', title: 'The fix', Slide: FixSlide },
   { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
   { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
+  { id: 'ear', title: 'Is it just our ear?', Slide: GemsSlide },
   { id: 'methods', title: 'Methods', Slide: MethodsSlide },
   { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },
+  { id: 'try', title: 'Try it', Slide: TryQrSlide },
 ];
