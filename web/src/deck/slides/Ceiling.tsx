@@ -13,8 +13,8 @@ export function CeilingSlide() {
   return (
     <SlideFrame
       kicker="What metadata can do"
-      title="Spotify's nine audio numbers give a real signal, then hit a ceiling"
-      lede="That ceiling is why we went for the audio itself."
+      title="Spotify's nine audio numbers barely predict popularity"
+      lede="A first hint from the metadata alone (400K-track sample). Later we test the same thing with the real audio."
     >
       <Reveal i={3} className="panel chartpanel">
         <h3 className="panel__title">Predicting popularity: Spearman correlation</h3>

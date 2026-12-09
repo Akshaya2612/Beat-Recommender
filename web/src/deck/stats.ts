@@ -117,3 +117,56 @@ export const subsetBias = [
   { feature: 'Instrumentalness', 'All tracks': 0.219, 'Lyrics subset': 0.086, 'MIDI subset': 0.1 },
   { feature: 'Speechiness', 'All tracks': 0.153, 'Lyrics subset': 0.087, 'MIDI subset': 0.051 },
 ];
+
+/*
+ * Audio model and hit analysis. From the Beat-Recommender repo:
+ * - notebooks/stage4_search_and_recs.ipynb (run of 2026-12-08, merged 1980-2025 catalog of 273,676 songs),
+ *   3,000 test songs from artists the model never saw in training;
+ * - notebooks/runs/stage4_hit_eda_executed.ipynb (hit analysis, 5-fold cross-validation grouped by artist).
+ * Tempo agreement is scored with Spotify's whole-song tempo (±4%, half/double time counted).
+ * In this run the tempo re-rank also used Spotify's tempo; rerun with the preview BPM for the final number.
+ */
+export const catalog = {
+  selected: 298790,
+  withAudio: 273676,
+  artists: 54868,
+  train: 191585,
+  validation: 27797,
+  test: 54294,
+};
+
+/** Share of the 10 nearest songs (other artists) that share the query's genre / tempo. */
+export const retrieval = [
+  { method: 'Random', 'Same genre': 0.094, 'Same tempo': 0.232 },
+  { method: 'Spotify features', 'Same genre': 0.22, 'Same tempo': 0.794 },
+  { method: 'MERT, frozen', 'Same genre': 0.321, 'Same tempo': 0.325 },
+  { method: 'Head v1', 'Same genre': 0.367, 'Same tempo': 0.834 },
+  { method: 'Head v2', 'Same genre': 0.486, 'Same tempo': 0.32 },
+  { method: 'Final + tempo', 'Same genre': 0.475, 'Same tempo': 0.825 },
+];
+
+/** A 10-second clip cut at random and degraded: share found as its own song in the top 10 of 273,676. */
+export const robustness = {
+  phone: { frozen: 0.08, final: 0.757 },
+  all: { frozen: 0.014, final: 0.312 },
+  noise: { frozen: 0.42, final: 0.873 },
+};
+
+/** Hit prediction (hit = top 10% of popularity within its decade), gradient boosting, ROC-AUC. */
+export const hitAuc = [
+  { model: 'Year + genre', auc: 0.613 },
+  { model: 'Spotify audio features', auc: 0.601 },
+  { model: 'Features + year + genre', auc: 0.649 },
+  { model: 'MERT audio + year + genre', auc: 0.646 },
+  { model: 'All of the above', auc: 0.658 },
+  { model: '+ artist popularity', auc: 0.772 },
+];
+
+/** Share of songs that are hits, with songs split into five equal groups by their artist's popularity. */
+export const hitRateByArtist = [
+  { fifth: 'Least known', rate: 2.1 },
+  { fifth: '2nd', rate: 6.4 },
+  { fifth: '3rd', rate: 10.2 },
+  { fifth: '4th', rate: 15.3 },
+  { fifth: 'Best known', rate: 22.8 },
+];

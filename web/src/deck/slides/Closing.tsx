@@ -25,11 +25,13 @@ export function TrySlide() {
           <p className="slide__kicker mono">{String(number).padStart(2, '0')} · Try it</p>
         </Reveal>
         <Reveal i={1}>
-          <h2 className="slide__title">Made to learn from, free to explore</h2>
+          <h2 className="slide__title">Hear it for yourself</h2>
         </Reveal>
         <Reveal i={2}>
           <p className="slide__lede">
-            Try it with a song of your own: hum it, play it, or upload a clip.
+            Play a hit you know: see what sounds like it, and how much less those songs are played.
+            Then play a song almost nobody has heard. With no plays and no history, it still finds
+            its neighbours by sound.
           </p>
         </Reveal>
         <Reveal i={3} className="try__cta">

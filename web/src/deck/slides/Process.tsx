@@ -1,12 +1,12 @@
 import { Reveal, SlideFrame, useNav } from '../SlideKit';
 
 const STEPS = [
-  ['Goal', 'Find songs that sound alike from audio alone', 'goal'],
+  ['Question', 'Do songs that sound alike get heard alike?', 'goal'],
   ['Understand the data', 'Embeat: size, quality, structure, limits', 'data'],
-  ['Build the data', 'Crawl audio, link lyrics and MIDI', 'augment'],
-  ['Model', 'MERT embeddings and a trained groove head', 'model'],
+  ['Build the data', '273,676 songs with audio, three eras', 'augment'],
+  ['Model', 'MERT, a trained head, a tempo re-rank', 'model'],
   ['Evaluate', 'Unseen artists, noisy microphone, shortcuts', 'results'],
-  ['Deploy', 'Hugging Face Space and this website', 'architecture'],
+  ['Answer', 'Does sound predict who gets heard?', 'heard'],
 ] as const;
 
 export function ProcessSlide() {
@@ -14,7 +14,7 @@ export function ProcessSlide() {
   return (
     <SlideFrame
       kicker="The process"
-      title="From a question to a working demo in six steps"
+      title="From a hunch to a tested answer in six steps"
       lede="The data mining cycle we followed. Click a step to jump to it."
       layout="stack"
     >

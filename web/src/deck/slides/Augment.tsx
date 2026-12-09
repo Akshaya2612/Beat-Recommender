@@ -15,27 +15,22 @@ const w = (n: number) => Math.max(24, ((Math.log10(n) - START) / SPAN) * 100);
 const STAGES: Stage[] = [
   { value: '45,059,660', label: 'tracks in embeat', width: 100 },
   {
-    value: '150,000',
-    label: 'most popular releases since 2021 with a valid ISRC',
-    width: w(150_000),
+    value: '298,790',
+    label: 'the ~100,000 most popular of each era (1980–99, 2000–20, 2021–25), one per recording',
+    width: w(298_790),
   },
   {
-    value: '100,000',
-    label: 'one track per recording (ISRC), top by popularity',
-    width: w(100_000),
-  },
-  {
-    value: '≈ 94,000',
-    label: 'with a 30-second Deezer preview: our audio catalog',
-    width: w(94_000),
+    value: '273,676',
+    label: 'with a 30-second Deezer preview and a MERT embedding (91.6%), from 54,868 artists',
+    width: w(273_676),
   },
 ];
 
 const RULES = [
-  'Released 2021 or later',
-  'Valid 12-character ISRC (the key to Deezer)',
-  'No remasters, deluxe or re-recorded titles',
-  'Top by Spotify popularity, one row per ISRC',
+  'Three eras, so the catalog is not just this decade',
+  'Top ~100,000 by Spotify popularity in each era',
+  'Valid 12-character ISRC (the key to Deezer); one row per recording',
+  'Crawl on Azure containers, embeddings on Modal GPUs, training on Colab: a few dollars in all',
 ];
 
 export function AugmentSlide() {
@@ -44,7 +39,7 @@ export function AugmentSlide() {
     <SlideFrame
       kicker="Augmenting the data"
       title="Embeat tells us what a song is. We went and got how it sounds."
-      lede="The metadata gave us the shortlist; a crawler fetched the audio for it."
+      lede="The metadata gave us the shortlist; a resumable crawler fetched a 30-second preview for each song."
     >
       <div
         className="funnel"
@@ -67,7 +62,7 @@ export function AugmentSlide() {
         <p className="funnel__note mono">log scale</p>
       </div>
       <Reveal i={4} className="panel rules">
-        <h3 className="panel__title">How the 100,000 were chosen</h3>
+        <h3 className="panel__title">How the songs were chosen</h3>
         <ol className="rules__list">
           {RULES.map((r) => (
             <li key={r}>{r}</li>

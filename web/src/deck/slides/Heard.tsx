@@ -1,0 +1,55 @@
+import { Bars } from '../charts';
+import { ChartBox, Reveal, SlideFrame } from '../SlideKit';
+import { hitAuc, hitRateByArtist } from '../stats';
+
+export function HeardSlide() {
+  return (
+    <SlideFrame
+      kicker="Heard alike?"
+      title="Sounding like a hit barely predicts being one. Who you are does."
+      lede="A hit is the top 10% of popularity within its decade. Gradient boosting, 5-fold cross-validation with whole artists held out."
+    >
+      <Reveal i={3} className="panel chartpanel">
+        <h3 className="panel__title">How well each kind of information predicts a hit (AUC)</h3>
+        <ChartBox label="Horizontal bars: audio adds about 0.01 AUC (0.65 to 0.66); adding the artist's popularity reaches 0.77">
+          {(ratio) => (
+            <Bars
+              showValue
+              formatValue={(v) => v.toFixed(2)}
+              data={hitAuc}
+              x="model"
+              series={[{ key: 'auc', color: 'var(--chart-1)' }]}
+              ratio={ratio}
+              horizontal
+            />
+          )}
+        </ChartBox>
+        <p className="panel__text">
+          0.50 is a coin flip. The audio embedding adds about 0.01; the artist’s popularity adds
+          0.12.
+        </p>
+      </Reveal>
+      <Reveal i={4} className="panel chartpanel">
+        <h3 className="panel__title">
+          Share of songs that are hits, by the artist’s popularity (%)
+        </h3>
+        <ChartBox label="Bars: 2.1% of songs by the least known fifth of artists are hits, 22.8% for the best known fifth">
+          {(ratio) => (
+            <Bars
+              showValue
+              formatValue={(v) => `${v.toFixed(1)}%`}
+              data={hitRateByArtist}
+              x="fifth"
+              series={[{ key: 'rate', color: 'var(--chart-3)' }]}
+              ratio={ratio}
+            />
+          )}
+        </ChartBox>
+        <p className="panel__text">
+          Songs by the best-known artists are eleven times as likely to be hits. This is an
+          association, not a cause: fame and hits feed each other.
+        </p>
+      </Reveal>
+    </SlideFrame>
+  );
+}

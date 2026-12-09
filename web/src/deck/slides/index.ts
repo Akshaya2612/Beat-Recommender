@@ -1,39 +1,41 @@
 import type { ComponentType } from 'react';
-import { ArchitectureSlide } from './Architecture';
 import { AugmentSlide } from './Augment';
-import { AzureSlide } from './Azure';
 import { CeilingSlide } from './Ceiling';
 import { ClosingSlide, TrySlide } from './Closing';
 import { ConclusionsSlide } from './Conclusions';
-import { CrawlerSlide } from './Crawler';
 import { DataSlide } from './Data';
-import { EnrichSlide } from './Enrich';
 import { ExploreSlide } from './Explore';
+import { FixSlide } from './Fix';
 import { GoalSlide } from './Goal';
+import { HeardSlide } from './Heard';
+import { HookSlide } from './Hook';
+import { MethodsSlide } from './Methods';
 import { ModelSlide } from './Model';
 import { ObstaclesSlide } from './Obstacles';
 import { ProcessSlide } from './Process';
 import { ResultsSlide } from './Results';
-import { StructureSlide } from './Structure';
 import { TitleSlide } from './Title';
 
+/**
+ * "Sound alike, heard alike?" (about 15 minutes). Architecture, Azure, Crawler, Enrich and Structure
+ * are kept as files but left out of the talk; their key facts moved into Augment, Methods and Obstacles.
+ */
 export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
-  { id: 'title', title: 'Beat Recommender', Slide: TitleSlide },
+  { id: 'title', title: 'Sound alike, heard alike?', Slide: TitleSlide },
+  { id: 'hook', title: 'Why we asked', Slide: HookSlide },
+  { id: 'goal', title: 'The question', Slide: GoalSlide },
   { id: 'process', title: 'The process', Slide: ProcessSlide },
-  { id: 'goal', title: 'The goal', Slide: GoalSlide },
   { id: 'data', title: 'The data', Slide: DataSlide },
   { id: 'explore', title: 'Exploratory analysis', Slide: ExploreSlide },
-  { id: 'structure', title: 'Structure', Slide: StructureSlide },
   { id: 'ceiling', title: 'What metadata can do', Slide: CeilingSlide },
-  { id: 'augment', title: 'Augmenting the data', Slide: AugmentSlide },
-  { id: 'crawler', title: 'The crawler', Slide: CrawlerSlide },
-  { id: 'enrich', title: 'Lyrics and MIDI', Slide: EnrichSlide },
-  { id: 'architecture', title: 'Architecture', Slide: ArchitectureSlide },
-  { id: 'azure', title: 'Inside Azure', Slide: AzureSlide },
-  { id: 'model', title: 'How the demo works', Slide: ModelSlide },
-  { id: 'results', title: 'Results', Slide: ResultsSlide },
-  { id: 'obstacles', title: 'Obstacles', Slide: ObstaclesSlide },
+  { id: 'augment', title: 'Getting the audio', Slide: AugmentSlide },
+  { id: 'model', title: 'How it hears', Slide: ModelSlide },
+  { id: 'results', title: 'The shortcut', Slide: ResultsSlide },
+  { id: 'fix', title: 'The fix', Slide: FixSlide },
+  { id: 'heard', title: 'Heard alike?', Slide: HeardSlide },
+  { id: 'try', title: 'Live demo', Slide: TrySlide },
+  { id: 'methods', title: 'Methods', Slide: MethodsSlide },
+  { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },
-  { id: 'try', title: 'Try it', Slide: TrySlide },
   { id: 'closing', title: 'Use of this project', Slide: ClosingSlide },
 ];

@@ -1,14 +1,10 @@
 import { m } from 'motion/react';
 import { ChartBox, Legend, Reveal, SlideFrame, useSlide } from '../SlideKit';
 import { Bars } from '../charts';
+import { retrieval } from '../stats';
 
-/** Run 1 on held-out artists, share of the 10 nearest songs (Beat-Recommender notebook). */
-const runOne = [
-  { method: 'Random', 'Same genre': 0.098, 'Same tempo': 0.238 },
-  { method: 'Spotify features', 'Same genre': 0.206, 'Same tempo': 0.774 },
-  { method: 'MERT, frozen', 'Same genre': 0.307, 'Same tempo': 0.339 },
-  { method: 'MERT + head v1', 'Same genre': 0.344, 'Same tempo': 0.83 },
-];
+/** First four rows of the stage 4 evaluation (see stats.ts): the shortcut. */
+const runOne = retrieval.slice(0, 4);
 
 const MIX = [
   ['Clean slice of the same song', 30, 'var(--chart-4)'],
@@ -26,7 +22,7 @@ export function ResultsSlide() {
     >
       <Reveal i={3} className="panel chartpanel">
         <h3 className="panel__title">Top-10 agreement on unseen artists</h3>
-        <ChartBox label="Grouped bars: the trained head raises tempo agreement to 0.83 and genre agreement to 0.34">
+        <ChartBox label="Grouped bars: head v1 raises tempo agreement to 0.83 but genre agreement only to 0.37">
           {(ratio) => (
             <Bars
               showValue
@@ -48,8 +44,8 @@ export function ResultsSlide() {
           ]}
         />
         <p className="panel__text">
-          Genre agreement did improve (0.31 to 0.34), but tempo jumped from 0.34 to 0.83 and genre
-          clustering fell. With a phone mic in a noisy room, only 6.5% of songs found themselves.
+          Genre agreement barely moved (0.32 to 0.37) while tempo jumped to 0.83, and clustering by
+          genre got worse. Through a phone mic in a noisy room, only 4% of songs found themselves.
         </p>
       </Reveal>
       <Reveal i={4} className="panel fix">

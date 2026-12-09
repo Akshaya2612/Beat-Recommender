@@ -47,10 +47,13 @@ export function TitleSlide() {
           <p className="slide__kicker mono">UW MSIS 510 · Fundamentals of Machine Learning</p>
         </Reveal>
         <Reveal i={1}>
-          <h1 className="title__name">Beat Recommender</h1>
+          <h1 className="title__name">Sound alike, heard alike?</h1>
         </Reveal>
         <Reveal i={2}>
-          <p className="title__tag">Find songs that sound alike, from the audio alone.</p>
+          <p className="title__tag">
+            Beat Recommender: we taught a model to hear which songs sound alike, then asked who gets
+            heard.
+          </p>
         </Reveal>
         <Reveal i={3}>
           <p className="title__hint mono">Press Space or Enter to begin ↓</p>

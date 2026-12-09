@@ -1144,7 +1144,8 @@
   --tone: var(--color-lavender);
 }
 
-.ledger__row--infra {
+.ledger__row--infra,
+.ledger__row--demo {
   --tone: var(--color-coral-red);
 }
 
@@ -1375,4 +1376,50 @@
 .closing__head {
   display: grid;
   gap: 8px;
+}
+
+/* ---------- Hook ---------- */
+.hook__source {
+  color: var(--color-ash);
+  font-size: clamp(11px, 1.5dvh, 12px);
+}
+
+/* ---------- Methods ---------- */
+.methods {
+  overflow: auto;
+}
+
+.methods__table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-fog);
+  font-size: clamp(11px, 1.7dvh, 14px);
+  line-height: 1.35;
+}
+
+.methods__table th {
+  padding: 0 12px 8px 0;
+  color: var(--color-ash);
+  font-size: clamp(10px, 1.5dvh, 12px);
+  font-weight: 510;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.methods__table td {
+  padding: clamp(5px, 1dvh, 9px) 12px clamp(5px, 1dvh, 9px) 0;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  vertical-align: top;
+}
+
+.methods__method {
+  width: 26%;
+  color: var(--color-paper);
+  font-weight: 510;
+}
+
+.methods__result {
+  width: 30%;
+  color: var(--color-signal-teal);
 }
