@@ -32,7 +32,7 @@ It only embeds previews that have no vector yet; if the session stops, run it ag
     md("## 1. A Python 3.11 environment with the pinned versions (about 3–5 minutes)"),
     code('''!pip -q install uv
 !uv python install 3.11 -q
-!uv venv -q -p 3.11 /tmp/py311
+!uv venv -q --clear -p 3.11 /tmp/py311
 !uv pip install -q --python /tmp/py311/bin/python \\
     "torch==2.4.1" "torchaudio==2.4.1" "transformers==4.44.2" "nnAudio==0.3.3" \\
     "numpy<2" "scipy<1.14" "pyarrow==17.0.0" "huggingface_hub<1.0" azure-storage-blob
