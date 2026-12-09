@@ -41,8 +41,8 @@ export function AugmentSlide() {
       title="Embeat says what a song is. We added how it sounds."
       lede="Each batch is the most popular end of its era, not a random sample."
     >
-      <Reveal i={3} className="panel funnelpanel">
-        <h3 className="panel__title">Tracks at each stage</h3>
+      <Reveal i={3} className="funnelpanel">
+        <h3 className="nestpanel__title">Tracks at each stage</h3>
         <p className="funnel__note">
           Bar length follows a log scale, so 298,790 tracks still show next to 45 million.
         </p>
@@ -66,8 +66,8 @@ export function AugmentSlide() {
           ))}
         </div>
       </Reveal>
-      <Reveal i={4} className="panel joins">
-        <h3 className="panel__title">What we attached, out of the 298,790</h3>
+      <Reveal i={4} className="joins">
+        <h3 className="nestpanel__title">What we attached, out of the 298,790</h3>
         <ul className="joins__list">
           {JOINS.map(([name, how, share], i) => (
             <li key={name}>

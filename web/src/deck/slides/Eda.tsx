@@ -255,7 +255,7 @@ export function EdaWordsSlide() {
   return (
     <SlideFrame
       kicker="Exploratory analysis"
-      title="Hits sing about love, and skrrt"
+      title="Hits sing about love... and skrrt"
       lede="Lyrics exist for about 20% of the songs, so this is the English-leaning part of the catalog."
     >
       <Reveal i={3} className="panel chartpanel">
@@ -271,11 +271,11 @@ export function EdaWordsSlide() {
             />
           )}
         </ChartBox>
-        <p className="panel__text">The same words lead in every decade, love above all.</p>
       </Reveal>
-      <div className="stack">
-        <Reveal i={4} className="panel words">
-          <h3 className="panel__title">Words that stand out in hits of the same decade</h3>
+      <div className="words">
+        <Reveal i={4} className="words__fun">
+          <h3 className="words__kicker mono">Fun fact</h3>
+          <p className="words__lead">Some other common words we found in hits</p>
           <div className="words__cloud">
             {DISTINCT.map((w) => (
               <span key={w} className="words__chip" data-fun={w === 'skrrt'}>
@@ -283,10 +283,7 @@ export function EdaWordsSlide() {
               </span>
             ))}
           </div>
-          <p className="panel__text">
-            Mostly rap and trap vocabulary. Non-hits lean on older words: grief, behold, shall,
-            unto.
-          </p>
+          <p className="panel__text">Non-hits lean on older words: grief, behold, shall, unto.</p>
         </Reveal>
         <Reveal i={5} className="stats">
           <Stat value="299" label="words in the median hit" />

@@ -57,8 +57,8 @@ export function PopularitySlide() {
           </Reveal>
         ))}
       </div>
-      <Reveal i={4} className="panel cuts">
-        <h3 className="panel__title">Share of songs called a hit</h3>
+      <Reveal i={4} className="cuts">
+        <h3 className="nestpanel__title">Share of songs called a hit</h3>
         {RULES.map((rule, r) => (
           <div key={rule.name} className="cuts__rule">
             <p className="cuts__name">{rule.name}</p>

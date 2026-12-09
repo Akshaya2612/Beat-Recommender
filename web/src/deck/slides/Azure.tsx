@@ -35,7 +35,11 @@ function Nest() {
             <span className="mono">deezer</span>
           </div>
         </div>
-        <span className="nest__link" aria-hidden="true" />
+        <div className="nest__bus" aria-label="The job reads from and writes to the blob container">
+          <span className="nest__arrow nest__arrow--up" aria-hidden="true" />
+          <span className="nest__bus-label mono">reads and writes</span>
+          <span className="nest__arrow nest__arrow--down" aria-hidden="true" />
+        </div>
         <div className="nest__item nest__item--job">
           <span className="nest__ico">
             <Icon name="container" size={26} />
@@ -55,7 +59,7 @@ export function AzureSlide() {
       title="Too big for our laptops, so everything goes to Azure"
       lede="Now that we have room to spare, we can crawl and fetch the audio."
     >
-      <Reveal i={3} className="panel reasons">
+      <Reveal i={3} className="reasons">
         {REASONS.map(([icon, title, text]) => (
           <div key={title} className="reasons__item">
             <span className="reasons__icon">
@@ -68,8 +72,8 @@ export function AzureSlide() {
           </div>
         ))}
       </Reveal>
-      <Reveal i={4} className="panel nestpanel">
-        <h3 className="panel__title">What lives in Azure</h3>
+      <Reveal i={4} className="nestpanel">
+        <h3 className="nestpanel__title">What lives in Azure</h3>
         <Nest />
       </Reveal>
     </SlideFrame>
