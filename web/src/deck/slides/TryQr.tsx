@@ -1,6 +1,6 @@
 import { Reveal, useSlide } from '../SlideKit';
 
-const DEMO_URL = 'https://thiago-whatever.github.io/hit-radar/';
+const DEMO_URL = 'https://akshayagpt-beat-recommender.hf.space/';
 const QR_SRC = `${import.meta.env.BASE_URL}deck/demo-qr.svg`;
 
 /** Last slide: a QR code so the audience can try the demo on their own phones. */
@@ -24,7 +24,7 @@ export function TryQrSlide() {
           </Reveal>
           <Reveal i={3}>
             <a className="tryqr__url mono" href={DEMO_URL} target="_blank" rel="noreferrer">
-              thiago-whatever.github.io/hit-radar
+              akshayagpt-beat-recommender.hf.space
             </a>
           </Reveal>
         </div>
