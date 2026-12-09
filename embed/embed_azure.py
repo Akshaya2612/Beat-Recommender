@@ -67,7 +67,10 @@ def container():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="mert")
-    ap.add_argument("--part-size", type=int, default=2000)
+    # Each prepared clip is 3 x 10 s of 24 kHz float32 audio, about 2.9 MB, and the next part is decoded while the
+    # GPU works on this one, so two parts sit in RAM: 300 clips keep that under 2 GB on a 12 GB Colab/Kaggle VM
+    # (2,000 needed about 12 GB and ran out of memory).
+    ap.add_argument("--part-size", type=int, default=300)
     ap.add_argument("--limit", type=int, default=0, help="0 = everything pending")
     args = ap.parse_args()
 
@@ -139,6 +142,7 @@ def main():
                 vecs = encoder.encode_many(enc, [s for _, s in prepared])
                 write_part(f"{run}-{i:04d}", prepared, vecs)
             total += len(prepared)
+            del prepared                                 # free this part's audio before the next one arrives
             rate = total / max(time.time() - t0, 1e-9)
             left = sum(len(p) for p in parts[i + 1:]) / max(rate, 1e-9)
             print(f"part {i + 1}/{len(parts)}: {len(prepared)}/{len(parts[i])} clips | "
