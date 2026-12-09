@@ -1,7 +1,7 @@
 From df40b6ff757db7299f11c23f4d6ba018d4c3864f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 00:28:14 -0800
-Subject: [PATCH] Deck: merge Akshaya's story into Santi's reworked deck
+Subject: [PATCH 1/2] Deck: merge Akshaya's story into Santi's reworked deck
 
 Santi's opening, data, Azure/copyright/crawl and exploratory slides set up the two questions; Akshaya's
 Part 1 (can we measure "sounds alike"?) and Part 2 (are songs that sound alike heard alike?) answer them.
@@ -1530,6 +1530,193 @@ index 82321ec..2cd3822 100644
 +    pop: 0.07,
 +  },
 +];
+-- 
+2.43.0
+
+
+From 17fd2a318bcd8d7fd735dba1bd9b682dcb47713e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 10:51:51 -0800
+Subject: [PATCH 2/2] Deck: sharper Conclusions (assumed vs measured) and the
+ era finding on the hit-sound slide
+
+- Conclusions: 'Not the sound, and not only the name'; three things people assume, each against what we
+  measured (88% of hits have unheard sound-alikes; 71% of a hit's same-artist sound-alikes miss; a pop
+  song's sound-alikes share its decade 53% vs its genre 27%); limits and citations in one footnote
+- Is there a hit sound?: the artist stat (still in the chart) gives way to the era finding, 57% vs 31%
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/deck/slides.css             | 16 ++++++
+ web/src/deck/slides/Conclusions.tsx | 89 +++++++++++++----------------
+ web/src/deck/slides/HitSound.tsx    | 10 +++-
+ 3 files changed, 63 insertions(+), 52 deletions(-)
+
+diff --git a/web/src/deck/slides.css b/web/src/deck/slides.css
+index 215a030..92c4ddc 100644
+--- a/web/src/deck/slides.css
++++ b/web/src/deck/slides.css
+@@ -3368,3 +3368,19 @@
+   color: var(--color-signal-teal);
+   font-weight: 400;
+ }
++
++/* ---------- Conclusions: assumed vs measured ---------- */
++.concl .column {
++  display: grid;
++  align-content: start;
++  gap: clamp(6px, 1.2dvh, 12px);
++}
++
++.concl__assumed {
++  color: var(--color-mist);
++  font-size: clamp(15px, 2.3dvh, 20px);
++  line-height: 1.3;
++  text-decoration: line-through;
++  text-decoration-color: rgb(255 255 255 / 30%);
++  text-decoration-thickness: 1px;
++}
+diff --git a/web/src/deck/slides/Conclusions.tsx b/web/src/deck/slides/Conclusions.tsx
+index 5756931..929793c 100644
+--- a/web/src/deck/slides/Conclusions.tsx
++++ b/web/src/deck/slides/Conclusions.tsx
+@@ -1,68 +1,59 @@
+-import { heardAlikeVerdict } from '../heardAlikeText';
+-import { Reveal, SlideFrame } from '../SlideKit';
++import { Reveal, SlideFrame, Stat } from '../SlideKit';
+ import { heardAlike } from '../stats';
+ 
+-const found = heardAlikeVerdict().finding;
++const pct = (v: number) => `${Math.round(v * 100)}%`;
+ const { siblings: sib, era } = heardAlike;
+ 
+-const COLUMNS: (readonly [string, readonly string[]])[] = [
+-  [
+-    'What we found',
+-    [
+-      'Part 1: “sounds alike” is learnable from audio: genre agreement 0.32 → 0.48 on unseen artists.',
+-      ...(found ? [found] : []),
+-      ...(sib
+-        ? [
+-            `Not even by the same artist: ${Math.round(sib.hitSiblingsNotHits * 100)}% of a hit’s closest-sounding siblings aren’t hits.`,
+-          ]
+-        : []),
+-      ...(era
+-        ? [
+-            `Sound carries the decade: ${Math.round(era.sameDecade.sound * 100)}% of sound-alikes share it (${Math.round(era.sameDecade.genreAnyDecade * 100)}% by genre). Pop isn’t a sound; each decade is.`,
+-          ]
+-        : []),
+-    ],
+-  ],
+-  [
+-    'Limits',
+-    [
+-      'Popularity is today’s streams, not chart history, and our audio covers the popular end of each era.',
+-      'Genre labels belong to the artist, not the track.',
+-      'Association, not cause: fame and hits feed each other.',
+-    ],
+-  ],
+-  [
+-    'Next',
+-    [
+-      'Crawl a random, not just popular, sample and repeat the direct test across all songs.',
+-      'Blind listening test: do people hear the matches as alike?',
+-      'Turn it around: put the unheard sound-alikes next to the hits, the artist we found by accident.',
+-    ],
+-  ],
++/** What people assume, and what the analysis measured instead. Numbers come from stats.ts. */
++const ROWS: {
++  assumed: string;
++  value: string;
++  measured: string;
++  tone: 'teal' | 'iris' | 'lavender';
++}[] = [
++  {
++    assumed: 'A song that sounds like a hit gets heard like one.',
++    value: pct(heardAlike.hitsWith3BottomHalf),
++    measured: `of hits have 3+ sound-alikes in the bottom half of their year. Correlation ${heardAlike.spearman.sound.toFixed(2)}.`,
++    tone: 'teal',
++  },
++  {
++    assumed: 'A famous name makes the song a hit.',
++    value: sib ? pct(sib.hitSiblingsNotHits) : '?',
++    measured: 'of a hit’s closest-sounding songs by the same artist are not hits.',
++    tone: 'iris',
++  },
++  {
++    assumed: 'Genre tells you what a song sounds like.',
++    value: era ? `${pct(era.popSameDecade)} vs ${pct(era.popSameGenre)}` : '?',
++    measured: 'of a pop song’s sound-alikes share its decade vs its genre. Sound carries the era.',
++    tone: 'lavender',
++  },
+ ];
+ 
+ export function ConclusionsSlide() {
+   return (
+     <SlideFrame
+       kicker="Conclusions"
+-      title="Sounding like a hit doesn’t get you heard, not even next to your own hit."
++      title="Not the sound, and not only the name"
++      lede="Part 1 built an ear that works on artists it never heard (0.32 → 0.48). Part 2 used it to measure three things people assume."
+       layout="stack"
+     >
+-      <div className="columns">
+-        {COLUMNS.map(([title, items], i) => (
+-          <Reveal key={title} i={2 + i} className="panel column">
+-            <h3 className="column__title">{title}</h3>
+-            <ul className="column__list">
+-              {items.map((t) => (
+-                <li key={t}>{t}</li>
+-              ))}
+-            </ul>
++      <div className="columns concl">
++        {ROWS.map((r, i) => (
++          <Reveal key={r.assumed} i={3 + i} className="panel column">
++            <h3 className="column__title">Assumed</h3>
++            <p className="concl__assumed">{r.assumed}</p>
++            <h3 className="column__title">Measured</h3>
++            <Stat value={r.value} label={r.measured} tone={r.tone} />
+           </Reveal>
+         ))}
+       </div>
+-      <Reveal i={5}>
++      <Reveal i={6}>
+         <p className="panel__text mono hook__source">
+-          Builds on Salganik, Dodds and Watts (2006) and Interiano et al. (2018).
++          Limits: our audio is the popular end of each era, popularity is a snapshot, and this is
++          correlation, not cause. Builds on Salganik, Dodds and Watts (2006) and Interiano et al.
++          (2018).
+         </p>
+       </Reveal>
+     </SlideFrame>
+diff --git a/web/src/deck/slides/HitSound.tsx b/web/src/deck/slides/HitSound.tsx
+index e704fe8..07aef2a 100644
+--- a/web/src/deck/slides/HitSound.tsx
++++ b/web/src/deck/slides/HitSound.tsx
+@@ -1,6 +1,6 @@
+ import { m } from 'motion/react';
+ import { Reveal, SlideFrame, Stat, useSlide } from '../SlideKit';
+-import { hitSound, hitSoundArtist, hitSoundShift } from '../stats';
++import { heardAlike, hitSound, hitSoundArtist, hitSoundShift } from '../stats';
+ 
+ const ROWS = [...hitSound, { feature: 'Artist’s popularity', d: hitSoundArtist.all }];
+ 
+@@ -99,8 +99,12 @@ export function HitSoundSlide() {
+             tone="iris"
+           />
+           <Stat
+-            value={`d ${hitSoundArtist.all.toFixed(2)}`}
+-            label={`for the artist’s popularity, ${hitSoundArtist.by2010s.toFixed(2)} since 2010: four times the biggest sound feature`}
++            value={
++              heardAlike.era
++                ? `${Math.round(heardAlike.era.sameDecade.sound * 100)}% vs ${Math.round(heardAlike.era.sameDecade.genreAnyDecade * 100)}%`
++                : '?'
++            }
++            label="of a song’s sound-alikes come from its own decade, vs random songs of its genre. The sound carries the era more than the genre."
+             tone="lavender"
+           />
+         </Reveal>
 -- 
 2.43.0
 

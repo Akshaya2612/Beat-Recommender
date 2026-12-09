@@ -2,7 +2,7 @@
 
 This is the website from Santiago's hit-radar repo, with the merged deck: his setup slides (1–13) and
 Akshaya's Part 1 and Part 2 (14–24), plus two backup slides. It's a copy for review, taken from hit-radar
-`main` at 1aaaf3a plus one commit (the same change as `tools/patches/hit-radar-deck-merged.patch`).
+`main` at 1aaaf3a plus two commits (the same change as `tools/patches/hit-radar-deck-merged.patch`).
 The live deck stays in hit-radar; once the team agrees, apply the patch there (see `docs/deck-review/README.md`).
 
 Not running it? `docs/deck-review/deck-merged-preview.pdf` shows every slide.

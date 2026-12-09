@@ -3368,3 +3368,19 @@
   color: var(--color-signal-teal);
   font-weight: 400;
 }
+
+/* ---------- Conclusions: assumed vs measured ---------- */
+.concl .column {
+  display: grid;
+  align-content: start;
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+
+.concl__assumed {
+  color: var(--color-mist);
+  font-size: clamp(15px, 2.3dvh, 20px);
+  line-height: 1.3;
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 30%);
+  text-decoration-thickness: 1px;
+}

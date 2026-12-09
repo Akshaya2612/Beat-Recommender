@@ -1,6 +1,6 @@
 import { m } from 'motion/react';
 import { Reveal, SlideFrame, Stat, useSlide } from '../SlideKit';
-import { hitSound, hitSoundArtist, hitSoundShift } from '../stats';
+import { heardAlike, hitSound, hitSoundArtist, hitSoundShift } from '../stats';
 
 const ROWS = [...hitSound, { feature: 'Artist’s popularity', d: hitSoundArtist.all }];
 
@@ -99,8 +99,12 @@ export function HitSoundSlide() {
             tone="iris"
           />
           <Stat
-            value={`d ${hitSoundArtist.all.toFixed(2)}`}
-            label={`for the artist’s popularity, ${hitSoundArtist.by2010s.toFixed(2)} since 2010: four times the biggest sound feature`}
+            value={
+              heardAlike.era
+                ? `${Math.round(heardAlike.era.sameDecade.sound * 100)}% vs ${Math.round(heardAlike.era.sameDecade.genreAnyDecade * 100)}%`
+                : '?'
+            }
+            label="of a song’s sound-alikes come from its own decade, vs random songs of its genre. The sound carries the era more than the genre."
             tone="lavender"
           />
         </Reveal>

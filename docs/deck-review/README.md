@@ -38,7 +38,7 @@ made them, with three small edits:
 | 21 | Part 2 · Hit sound | There is a hit sound. It's faint, it moves with the decade, and it isn't tempo. |
 | 22 | Part 2 · All of Embeat | Across 1.5M songs, that sound separates hits from the rest. Inside the top 5%, much less. |
 | 23 | Part 2 · Our catalog | At the top, a better ear adds nothing: our audio adds 0.01, the artist 0.12 |
-| 24 | Conclusions | Sounding like a hit doesn't get you heard, not even next to your own hit. |
+| 24 | Conclusions | Not the sound, and not only the name (assumed vs measured: 88%, 71%, 53% vs 27%) |
 | 25–26 | Backup | The full pipeline, Obstacles |
 
 **Fixes carried over:**
