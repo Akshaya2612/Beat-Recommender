@@ -12,12 +12,13 @@ import { HookSlide } from './Hook';
 import { MethodsSlide } from './Methods';
 import { ModelSlide } from './Model';
 import { ObstaclesSlide } from './Obstacles';
+import { PopulationSlide } from './Population';
 import { ProcessSlide } from './Process';
 import { ResultsSlide } from './Results';
 import { TitleSlide } from './Title';
 
 /**
- * "Sound alike, heard alike?" (about 15 minutes). Architecture, Azure, Crawler, Enrich and Structure
+ * "Sound alike, heard alike?" (about 15 minutes, 18 slides). Architecture, Azure, Crawler, Enrich and Structure
  * are kept as files but left out of the talk; their key facts moved into Augment, Methods and Obstacles.
  */
 export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
@@ -32,7 +33,8 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
   { id: 'model', title: 'How it hears', Slide: ModelSlide },
   { id: 'results', title: 'The shortcut', Slide: ResultsSlide },
   { id: 'fix', title: 'The fix', Slide: FixSlide },
-  { id: 'heard', title: 'Heard alike?', Slide: HeardSlide },
+  { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
+  { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
   { id: 'try', title: 'Live demo', Slide: TrySlide },
   { id: 'methods', title: 'Methods', Slide: MethodsSlide },
   { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },

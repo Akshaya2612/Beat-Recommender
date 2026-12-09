@@ -34,7 +34,12 @@ const ROWS = [
   [
     'Gradient boosting, cross-validation grouped by artist',
     'Which kind of information predicts a hit: context, sound, or the artist?',
-    'AUC 0.65 with audio; 0.77 with the artist’s popularity',
+    'All songs: sound 0.72, artist 0.91. Popular end: audio adds 0.01, artist 0.12',
+  ],
+  [
+    'Audio vs real MIDI files, with confidence intervals',
+    'Which tempo can we trust for the re-rank?',
+    'Spotify’s tempo 74%, our 30-second estimate 67% (5,892 songs)',
   ],
 ] as const;
 

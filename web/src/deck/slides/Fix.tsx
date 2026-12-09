@@ -35,7 +35,9 @@ export function FixSlide() {
           ]}
         />
         <p className="panel__text">
-          Random picks: 0.09 genre, 0.23 tempo. Tempo is scored against Spotify’s whole-song tempo.
+          Random picks: 0.09 genre, 0.23 tempo. Tempo is Spotify’s whole-song tempo, which matches
+          real MIDI files more often than our 30-second estimate (74% vs 67%). The re-rank uses it
+          too, so 0.83 shows the re-rank doing its job.
         </p>
       </Reveal>
       <Reveal i={4} className="stats stats--col">

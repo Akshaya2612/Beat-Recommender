@@ -123,8 +123,10 @@ export const subsetBias = [
  * - notebooks/stage4_search_and_recs.ipynb (run of 2026-12-08, merged 1980-2025 catalog of 273,676 songs),
  *   3,000 test songs from artists the model never saw in training;
  * - notebooks/runs/stage4_hit_eda_executed.ipynb (hit analysis, 5-fold cross-validation grouped by artist).
- * Tempo agreement is scored with Spotify's whole-song tempo (±4%, half/double time counted).
- * In this run the tempo re-rank also used Spotify's tempo; rerun with the preview BPM for the final number.
+ * Tempo agreement is scored with Spotify's whole-song tempo (±4%, half/double time counted). The tempo re-rank
+ * uses the same Spotify tempo, which notebook 08 (hit-radar) found closer to real MIDI files than the
+ * 30-second preview's own estimate (73.6% vs 67.4%), so the re-rank row shows the re-rank doing its job,
+ * not an independent check.
  */
 export const catalog = {
   selected: 298790,
@@ -170,3 +172,19 @@ export const hitRateByArtist = [
   { fifth: '4th', rate: 15.3 },
   { fifth: 'Best known', rate: 22.8 },
 ];
+
+/**
+ * Hit prediction across Embeat (hit-radar notebook 09): 1.5M random songs, hit = top 1% of popularity within
+ * its decade (1.06% of songs), 3-fold cross-validation grouped by artist, gradient boosting. "Top 5%" repeats
+ * it inside the top 5% of each decade (77,123 songs, hit rate 20.7%), the range our audio catalog lives in.
+ */
+export const hitPopulation = [
+  { features: 'Artist popularity only', 'All songs': 0.912, 'Top 5% only': 0.727 },
+  { features: 'Year + genre', 'All songs': 0.758, 'Top 5% only': 0.594 },
+  { features: 'Sound (Spotify features)', 'All songs': 0.722, 'Top 5% only': 0.592 },
+  { features: 'Sound + year + genre', 'All songs': 0.813, 'Top 5% only': 0.625 },
+  { features: 'All + artist popularity', 'All songs': 0.944, 'Top 5% only': 0.748 },
+];
+
+/** Tempo within 4% of the real MIDI tempo, half/double time accepted (hit-radar notebook 08, 5,892 songs). */
+export const tempoVsMidi = { spotify: 0.736, preview: 0.674 };

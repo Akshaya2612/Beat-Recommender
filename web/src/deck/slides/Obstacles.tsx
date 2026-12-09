@@ -6,7 +6,7 @@ const GROUPS = [
     [
       [
         'Catalog is the popular end of each era',
-        '“Hit” means top 10% of already-popular songs; truly unpopular songs are next',
+        'We say so, and compare with 1.5M random songs from all of Embeat (notebook 09)',
       ],
       [
         'Half of Embeat has no genre',
@@ -19,7 +19,7 @@ const GROUPS = [
     [
       [
         '30-second previews vs whole-song tempo',
-        'Tempo measured on the preview for both your clip and the catalog',
+        'Checked against 5,892 real MIDI files: Spotify’s tempo matches 74%, the preview’s 67%, so the catalog uses Spotify’s',
       ],
       ['Lyrics and MIDI subsets are biased', 'Older, louder, more popular: left out of the models'],
     ],

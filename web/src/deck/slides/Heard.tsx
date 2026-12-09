@@ -5,9 +5,9 @@ import { hitAuc, hitRateByArtist } from '../stats';
 export function HeardSlide() {
   return (
     <SlideFrame
-      kicker="Heard alike?"
-      title="Sounding like a hit barely predicts being one. Who you are does."
-      lede="A hit is the top 10% of popularity within its decade. Gradient boosting, 5-fold cross-validation with whole artists held out."
+      kicker="Heard alike? · Our audio catalog"
+      title="Among songs that already sound like hits, real audio adds almost nothing. The artist decides."
+      lede="Our 273,676 songs are the popular end of each era. A hit is the top 10% of its decade. Gradient boosting, 5-fold cross-validation with whole artists held out."
     >
       <Reveal i={3} className="panel chartpanel">
         <h3 className="panel__title">How well each kind of information predicts a hit (AUC)</h3>
