@@ -16,8 +16,8 @@ and two Space settings:
 
 Model repo files (written by the notebook): head.pt, index.faiss, catalog.parquet,
 and for the style/groove blend: style.npy, style_center.npy, blend.json.
-Optional bpm.parquet (track_id, bpm) from the Modal BPM job: catalog BPM measured with the same
-librosa function as your clip. With it, tempo breaks ties among the songs that sound closest.
+Tempo breaks ties among the songs that sound closest. The catalog side uses Spotify's whole-song tempo;
+bpm.parquet (librosa on the 30-second preview) is used only if the Space variable CATALOG_BPM=librosa.
 """
 import html
 import json
@@ -111,7 +111,9 @@ index = faiss.read_index(files["index.faiss"])
 GROOVE = index.reconstruct_n(0, index.ntotal).astype(np.float32)      # [N, 128] unit vectors
 catalog = pl.read_parquet(files["catalog.parquet"])
 ROWS = catalog.to_dicts()
-if "bpm.parquet" in files:                                            # same tool as the clip
+# Catalog tempo: Spotify's whole-song tempo by default. It matched real MIDI files more often than the
+# 30-second estimate (74% vs 67%), and the tie-break weight was tuned with it. CATALOG_BPM=librosa switches.
+if "bpm.parquet" in files and os.environ.get("CATALOG_BPM") == "librosa":
     _bpm = dict(pl.read_parquet(files["bpm.parquet"]).select("track_id", "bpm").iter_rows())
     TEMPO = np.array([_bpm.get(r["track_id"]) or np.nan for r in ROWS], dtype=float)
     BPM_SOURCE = "librosa"
