@@ -39,7 +39,7 @@ export function ExploreSlide() {
           <p className="panel__text">26% sit at the floor; a real hit is a rare event.</p>
         </Reveal>
         <Reveal i={4} className="panel chartpanel">
-          <h3 className="panel__title">Genre family (tagged tracks)</h3>
+          <h3 className="panel__title">Genre family (% of all tracks; 51% untagged not shown)</h3>
           <ChartBox label="Horizontal bar chart of genre families led by other, rock and pop">
             {(ratio) => (
               <Bars

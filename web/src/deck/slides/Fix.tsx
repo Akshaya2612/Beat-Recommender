@@ -41,11 +41,11 @@ export function FixSlide() {
       <Reveal i={4} className="stats stats--col">
         <Stat
           value={`${pct(robustness.phone.frozen)} → ${pct(robustness.phone.final)}`}
-          label="of clips played through a phone speaker found their own song in the top 10"
+          label="of 10-second clips with a simulated phone-speaker sound found their own song in the top 10"
         />
         <Stat
           value={`${pct(robustness.all.frozen)} → ${pct(robustness.all.final)}`}
-          label="with noise, room echo and a phone speaker all at once"
+          label="with simulated noise, room echo and phone speaker all at once"
           tone="iris"
         />
         <Stat

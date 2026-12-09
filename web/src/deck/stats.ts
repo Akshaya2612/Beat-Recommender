@@ -3,7 +3,7 @@
  * (01_eda to 05_models_and_proposals in hit-radar, and the Beat-Recommender run 1 notebook),
  * computed on a random 400k-track sample of the 45M-track embeat table unless noted.
  */
-export const sample = 398699;
+export const sample = 399814; // 400k random sample after clean() (notebook 01)
 
 /** Share of the sample (%) per release year. */
 export const byYear = [
@@ -159,7 +159,7 @@ export const hitAuc = [
   { model: 'Features + year + genre', auc: 0.649 },
   { model: 'MERT audio + year + genre', auc: 0.646 },
   { model: 'All of the above', auc: 0.658 },
-  { model: '+ artist popularity', auc: 0.772 },
+  { model: 'All + artist popularity', auc: 0.774 },
 ];
 
 /** Share of songs that are hits, with songs split into five equal groups by their artist's popularity. */

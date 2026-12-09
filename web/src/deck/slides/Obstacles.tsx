@@ -31,7 +31,10 @@ const GROUPS = [
         'The tempo shortcut',
         'Tempo-grouped batches, same-artist and noisy pairs; tempo back only as a tie-breaker',
       ],
-      ['Weak on phone audio', 'Trained on noise, room and phone copies: 8% → 76% found'],
+      [
+        'Weak on phone audio',
+        'Trained on noise, room and phone copies: 8% → 76% of simulated phone clips found',
+      ],
     ],
   ],
   [

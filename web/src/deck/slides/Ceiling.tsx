@@ -5,7 +5,7 @@ import { Bars } from '../charts';
 const popularity = [
   { model: 'Artist popularity too', rho: 0.49 },
   { model: 'Audio + genres', rho: 0.24 },
-  { model: 'Audio + year, key, mode', rho: 0.18 },
+  { model: 'Audio + year, explicit, key, mode', rho: 0.18 },
   { model: 'Audio features only', rho: 0.16 },
 ];
 

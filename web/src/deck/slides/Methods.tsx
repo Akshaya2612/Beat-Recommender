@@ -9,7 +9,7 @@ const ROWS = [
   [
     'PCA and k-means on Spotify features',
     'Do the metadata numbers form natural groups of sound?',
-    '7 components for 90% of variance; silhouette under 0.17: no clean groups',
+    '7 components for 90% of variance; silhouette 0.17 at best: no clean groups',
   ],
   [
     'MERT, a pretrained music transformer',
@@ -19,7 +19,7 @@ const ROWS = [
   [
     'Contrastive head (InfoNCE) with augmentation',
     'Learn similarity without labels; noisy, echoey and phone copies make it survive a microphone',
-    'Genre agreement 0.32 → 0.49; phone clips found 8% → 76%',
+    'Genre agreement 0.32 → 0.49; simulated phone clips found 8% → 76%',
   ],
   [
     'Nearest-neighbour search + tempo re-rank',

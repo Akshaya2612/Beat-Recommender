@@ -45,20 +45,23 @@ export function ResultsSlide() {
         />
         <p className="panel__text">
           Genre agreement barely moved (0.32 to 0.37) while tempo jumped to 0.83, and clustering by
-          genre got worse. Through a phone mic in a noisy room, only 4% of songs found themselves.
+          genre got worse. With simulated noise, echo and a phone speaker, only 4% of clips found
+          their own song.
         </p>
       </Reveal>
       <Reveal i={4} className="panel fix">
         <h3 className="panel__title">Head v2: harder training pairs</h3>
         <p className="panel__text">
-          Batches are grouped by tempo so tempo cannot separate songs. Model and blend are chosen on
-          validation; test numbers are reported once.
+          Batches are grouped by tempo so tempo cannot separate songs. Below: the chance of each
+          kind of partner for a song. Degraded copies exist for 10,494 training songs, so most pairs
+          are same-artist or clean. Model and blend are chosen on validation; test numbers are
+          reported once.
         </p>
         <div className="fix__visual">
           <div
             className="mix"
             role="img"
-            aria-label="Training pairs: 40 percent degraded copies, 30 percent same artist, 30 percent clean slices"
+            aria-label="Partner for each training song: 40 percent chance of a degraded copy when one exists, 30 percent another song by the same artist, otherwise another clean slice"
           >
             {MIX.map(([label, share, color], i) => (
               <m.div
