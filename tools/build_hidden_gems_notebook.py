@@ -30,10 +30,12 @@ catalog and the new songs, so they live in the same space. Runs on CPU in a few 
 | What | Where | Secret |
 |---|---|---|
 | catalog, style vectors, centering vector | Hugging Face model repo written by stage 4 | `HF_TOKEN` |
-| manifest of the new batch, its MERT vectors | Azure container `deezer` (root `manifest.parquet`, `embeddings/mert/`) | `AZURE_CONN` |
+| the new batch's songs and metadata | Azure: root `manifest.parquet` once the crawl has finished, otherwise the crawler's selection `tracks.parquet` on the `work` file share | `AZURE_CONN` |
+| their MERT vectors | Azure container `deezer`, `embeddings/mert/` | `AZURE_CONN` |
 
-Run `modal run --detach embed_modal.py` first, so the new songs have MERT vectors."""),
-    code("%pip install -q polars pyarrow huggingface_hub azure-storage-blob scikit-learn"),
+Embed the new previews first (`notebooks/embed_free_gpu.ipynb` on Colab, or `modal run --detach embed_modal.py`).
+It works while the crawl is still running: it uses the songs whose previews are already saved and embedded."""),
+    code("%pip install -q polars pyarrow huggingface_hub azure-storage-blob azure-storage-file-share scikit-learn"),
     code('''import os, re, sys, json, random
 from pathlib import Path
 import numpy as np, polars as pl, pandas as pd
@@ -75,7 +77,7 @@ def lead_artist(s):
     md("## 0. Settings"),
     code('''MODEL_REPO = "akshayaGPT/beat-recommender-stage4"   # written by stage 4 (catalog.parquet, style.npy, style_center.npy)
 CONTAINER = "deezer"
-NEW_BATCH = None          # batch number of the unpopular crawl in the root manifest; None = the newest batch
+NEW_BATCH = None          # batch number of the unpopular crawl; None = the newest batch in the crawler's selection
 K = 10                    # neighbours per song
 GEM_MIN_HITS = 5          # a hidden gem: at least this many of its K nearest songs are hits
 # "Functional audio" (sleep sounds, white noise...) is not music anyone would call a hidden gem: left out.
@@ -106,18 +108,26 @@ CAT_IDS = set(cat["track_id"])
 print(f"catalog: {len(cat):,} songs | style vectors {STYLE.shape} | hits {cat.hit.mean():.1%}")'''),
     md("""## 2. The new, unpopular songs (from Azure)
 
-Rows of the chosen batch with a preview, joined to their MERT mean vector (`slice == -1`). Only the embedding parts
-that contain these songs are downloaded (their `.ids` files say which)."""),
+The crawler writes `manifest.parquet` only when a crawl finishes, so while it is still running we read the batch's
+songs from its selection file (`tracks.parquet` on the `work` file share: every selected song with its metadata and
+`batch`). A song counts once its preview has been embedded: we join each one to its MERT mean vector
+(`slice == -1`), downloading only the embedding parts whose `.ids` files contain these songs."""),
     code('''if TEST_DATA:
     AZ = Path(TEST_DATA) / "azure"
     man = pl.read_parquet(AZ / "manifest.parquet")
+    sel = pl.read_parquet(AZ / "share" / "tracks.parquet")
     part_ids = {p.with_suffix(".parquet"): set(p.read_text().split()) for p in (AZ / "embeddings" / "mert").glob("*.ids")}
     def read_part(p): return pl.read_parquet(p)
 else:
     from azure.storage.blob import ContainerClient
-    cc = ContainerClient.from_connection_string(get_secret("AZURE_CONN"), CONTAINER)
+    from azure.storage.fileshare import ShareFileClient
+    conn = get_secret("AZURE_CONN")
+    cc = ContainerClient.from_connection_string(conn, CONTAINER)
     (DATA / "manifest.parquet").write_bytes(cc.download_blob("manifest.parquet").readall())
     man = pl.read_parquet(DATA / "manifest.parquet")
+    share = ShareFileClient.from_connection_string(conn, share_name="work", file_path="tracks.parquet")
+    (DATA / "tracks.parquet").write_bytes(share.download_file().readall())
+    sel = pl.read_parquet(DATA / "tracks.parquet")
     part_ids = {}
     for b in cc.list_blobs(name_starts_with="embeddings/mert/"):
         if b.name.endswith(".ids"):
@@ -129,16 +139,24 @@ else:
             dest.write_bytes(cc.download_blob(name).readall())
         return pl.read_parquet(dest)
 
-print(man.group_by("batch").agg(pl.len().alias("songs"), (pl.col("status") == "done").sum().alias("with preview")).sort("batch"))
-batch = NEW_BATCH if NEW_BATCH is not None else int(man["batch"].max())
-new = man.filter((pl.col("batch") == batch) & (pl.col("status") == "done")).to_pandas()
+if "batch" not in sel.columns:
+    sel = sel.with_columns(pl.lit(1).alias("batch"))
+print("crawler selection:", sel.group_by("batch").len().sort("batch").rows(), "| finished crawls in the manifest:",
+      sorted(set(man["batch"].to_list())) if "batch" in man.columns else "no batch column")
+batch = NEW_BATCH if NEW_BATCH is not None else int(sel["batch"].max())
+if "batch" in man.columns and batch in set(man["batch"].to_list()):
+    src = man.filter((pl.col("batch") == batch) & (pl.col("status") == "done")); where = "manifest (crawl finished)"
+else:
+    src = sel.filter(pl.col("batch") == batch); where = "selection file (crawl still running or unfinished)"
+new = src.to_pandas()
 new = new[~new["track_id"].isin(CAT_IDS)].reset_index(drop=True)          # in case a song is also in the catalog
 want = set(new["track_id"])
 parts = [p for p, ids in part_ids.items() if ids & want]
 emb = pl.concat([read_part(p).filter((pl.col("slice") == -1) & pl.col("track_id").is_in(list(want)))
                  .select("track_id", "vector") for p in parts]) if parts else None
-assert emb is not None and emb.height, "no MERT vectors for this batch yet: run `modal run --detach embed_modal.py` first"
+assert emb is not None and emb.height, f"no MERT vectors yet for batch {batch}: embed the new previews first"
 vec = dict(zip(emb["track_id"].to_list(), emb["vector"].to_numpy()))
+print(f"batch {batch} from the {where}: {len(new):,} songs selected, {len(vec):,} embedded so far")
 new = new[new["track_id"].isin(vec)].reset_index(drop=True)
 Z_new = l2n(np.stack([vec[t] for t in new["track_id"]]).astype(np.float32) - CENTER)
 

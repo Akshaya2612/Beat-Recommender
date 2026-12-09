@@ -27,7 +27,7 @@ def test_hidden_gems_notebook(tmp_path, monkeypatch):
     nbclient.NotebookClient(nb, timeout=600, kernel_name="python3").execute()
 
     s = json.load(open(tmp_path / "out" / "hidden_gems_summary.json"))
-    assert s["batch"] == 5 and s["songs"] == 384 and s["functional"] == 8    # 400 minus 16 without preview; 8 sleep tracks left
+    assert s["batch"] == 5 and s["songs"] == 384 and s["functional"] == 8    # 400 selected, 16 without a preview (never embedded); 8 sleep tracks left
     assert set(s["separation_auc"]) == {"music only", "with functional audio"}
     gems = pd.read_csv(tmp_path / "out" / "hidden_gems.csv")
     assert len(gems) == max(s["gems"], 50) and gems["hits_in_top10"].is_monotonic_decreasing
