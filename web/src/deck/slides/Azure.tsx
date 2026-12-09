@@ -5,7 +5,7 @@ const REASONS: [IconName, string, string][] = [
   [
     'container',
     'Too much for our laptops',
-    '45 million rows to read and hundreds of thousands of audio previews to fetch, store and embed.',
+    '45 million rows to read, then hundreds of thousands of audio previews to fetch, store and embed: about 147 GB by the end.',
   ],
   [
     'key',
