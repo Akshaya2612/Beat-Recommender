@@ -31,24 +31,26 @@ export function CrawlerSlide() {
         </Reveal>
         <Reveal i={3} className="stats">
           <Stat value="≈ 5 h" label="to crawl 100,000 tracks" />
-          <Stat value="< $1" label="of Azure compute for the whole crawl" tone="iris" />
-          <Stat value="94%" label="of tracks had a preview" tone="lavender" />
+          <Stat value="< $1" label="of Azure compute per 100,000 tracks" tone="iris" />
+          <Stat value="91.6%" label="of the 298,790 selected songs had a preview" tone="lavender" />
           <Stat value="1 key" label="Spotify track_id names every file downstream" tone="plain" />
         </Reveal>
         <Reveal i={4} className="coverage">
           <div
             className="coverage__bar"
             role="img"
-            aria-label="94 percent of tracks have a preview, 6 percent do not"
+            aria-label="91.6 percent of selected songs have a preview, 8.4 percent do not"
           >
             <m.div
               className="coverage__fill"
               initial={false}
-              animate={{ width: active ? '94%' : '0%' }}
+              animate={{ width: active ? '91.6%' : '0%' }}
               transition={{ delay: 0.6, duration: 1, ease: [0.22, 1, 0.36, 1] }}
             />
           </div>
-          <p className="coverage__label mono">94% preview found · 6% no match or no preview</p>
+          <p className="coverage__label mono">
+            91.6% preview found · 8.4% no preview, no match or failed
+          </p>
         </Reveal>
         <div className="obstacles">
           {OBSTACLES.map(([problem, fix], i) => (
