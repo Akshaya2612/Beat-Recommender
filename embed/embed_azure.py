@@ -141,11 +141,12 @@ def main():
             if prepared:
                 vecs = encoder.encode_many(enc, [s for _, s in prepared])
                 write_part(f"{run}-{i:04d}", prepared, vecs)
-            total += len(prepared)
+            n = len(prepared)
             del prepared                                 # free this part's audio before the next one arrives
+            total += n
             rate = total / max(time.time() - t0, 1e-9)
             left = sum(len(p) for p in parts[i + 1:]) / max(rate, 1e-9)
-            print(f"part {i + 1}/{len(parts)}: {len(prepared)}/{len(parts[i])} clips | "
+            print(f"part {i + 1}/{len(parts)}: {n}/{len(parts[i])} clips | "
                   f"{rate:.1f} clips/s | about {left / 60:.0f} min left", flush=True)
     print(f"done: embedded {total:,} clips this run. Run again to confirm '0 to do'.")
 
