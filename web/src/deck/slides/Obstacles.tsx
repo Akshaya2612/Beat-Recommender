@@ -4,36 +4,58 @@ const GROUPS = [
   [
     'Data',
     [
-      ['Half the table has no genre', 'Genre is a proxy only, checked with a hand audit'],
-      ['13.6% of rows are repeats', 'One row per ISRC; the query’s own artist is excluded'],
+      [
+        'Catalog is the popular end of each era',
+        'We say so, and compare with 1.5M random songs from all of Embeat (notebook 09)',
+      ],
+      [
+        'Half of Embeat has no genre',
+        'Genre is a proxy, from the artist, checked with a hand audit',
+      ],
     ],
   ],
   [
     'Audio',
     [
-      ['Lyrics and MIDI subsets are biased', 'Compared to the whole table before any reuse'],
-      ['Previews are copyrighted', 'Private storage; code rebuilds the set from IDs'],
+      [
+        '30-second previews vs whole-song tempo',
+        'Checked against 5,892 real MIDI files: Spotify’s tempo matches 74%, the preview’s 67%, so the catalog uses Spotify’s',
+      ],
+      ['Lyrics and MIDI subsets are biased', 'Older, louder, more popular: left out of the models'],
     ],
   ],
   [
     'Model',
     [
-      ['The tempo shortcut', 'Tempo-grouped batches, same-artist and noisy pairs'],
-      ['Weak on microphone audio', 'Trained on noise, room and phone copies'],
+      [
+        'The tempo shortcut',
+        'Tempo-grouped batches, same-artist and noisy pairs; tempo back only as a tie-breaker',
+      ],
+      [
+        'Weak on phone audio',
+        'Trained on noise, room and phone copies: 8% → 76% of simulated phone clips found',
+      ],
     ],
   ],
   [
-    'Infra',
+    'Demo',
     [
-      ['No VM quota on a student plan', 'Container job on Azure, resumable'],
-      ['Shared GPU quota on the demo', 'Daily-limit message, and a switch to pause search'],
+      ['Song recognition favours popular songs', 'Unknown songs fall back to matching by sound'],
+      [
+        'Same song under another release',
+        'Filtered by title and artist, so it is never recommended back',
+      ],
     ],
   ],
 ] as const;
 
 export function ObstaclesSlide() {
   return (
-    <SlideFrame kicker="Obstacles" title="What went wrong, and what we did about it" layout="stack">
+    <SlideFrame
+      kicker="Obstacles"
+      title="What went wrong, what we fixed, and what still limits us"
+      layout="stack"
+    >
       <div className="ledger">
         {GROUPS.map(([tag, items], g) => (
           <Reveal key={tag} i={2 + g} className={`ledger__row ledger__row--${tag.toLowerCase()}`}>

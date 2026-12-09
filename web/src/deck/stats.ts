@@ -3,7 +3,7 @@
  * (01_eda to 05_models_and_proposals in hit-radar, and the Beat-Recommender run 1 notebook),
  * computed on a random 400k-track sample of the 45M-track embeat table unless noted.
  */
-export const sample = 398699;
+export const sample = 399814; // 400k random sample after clean() (notebook 01)
 
 /** Share of the sample (%) per release year. */
 export const byYear = [
@@ -116,4 +116,97 @@ export const subsetBias = [
   { feature: 'Acousticness', 'All tracks': 0.379, 'Lyrics subset': 0.252, 'MIDI subset': 0.293 },
   { feature: 'Instrumentalness', 'All tracks': 0.219, 'Lyrics subset': 0.086, 'MIDI subset': 0.1 },
   { feature: 'Speechiness', 'All tracks': 0.153, 'Lyrics subset': 0.087, 'MIDI subset': 0.051 },
+];
+
+/*
+ * Audio model and hit analysis. From the Beat-Recommender repo:
+ * - notebooks/stage4_search_and_recs.ipynb (run of 2026-12-08, merged 1980-2025 catalog of 273,676 songs),
+ *   3,000 test songs from artists the model never saw in training;
+ * - notebooks/runs/stage4_hit_eda_executed.ipynb (hit analysis, 5-fold cross-validation grouped by artist).
+ * Tempo agreement is scored with Spotify's whole-song tempo (±4%, half/double time counted). The tempo re-rank
+ * uses the same Spotify tempo, which notebook 08 (hit-radar) found closer to real MIDI files than the
+ * 30-second preview's own estimate (73.6% vs 67.4%), so the re-rank row shows the re-rank doing its job,
+ * not an independent check.
+ */
+export const catalog = {
+  selected: 298790,
+  withAudio: 273676,
+  artists: 54868,
+  train: 191585,
+  validation: 27797,
+  test: 54294,
+};
+
+/** Share of the 10 nearest songs (other artists) that share the query's genre / tempo. */
+export const retrieval = [
+  { method: 'Random', 'Same genre': 0.094, 'Same tempo': 0.232 },
+  { method: 'Spotify features', 'Same genre': 0.22, 'Same tempo': 0.794 },
+  { method: 'MERT, frozen', 'Same genre': 0.321, 'Same tempo': 0.325 },
+  { method: 'Head v1', 'Same genre': 0.367, 'Same tempo': 0.834 },
+  { method: 'Head v2', 'Same genre': 0.486, 'Same tempo': 0.32 },
+  { method: 'Final + tempo', 'Same genre': 0.475, 'Same tempo': 0.825 },
+];
+
+/** A 10-second clip cut at random and degraded: share found as its own song in the top 10 of 273,676. */
+export const robustness = {
+  phone: { frozen: 0.08, final: 0.757 },
+  all: { frozen: 0.014, final: 0.312 },
+  noise: { frozen: 0.42, final: 0.873 },
+};
+
+/** Hit prediction (hit = top 10% of popularity within its decade), gradient boosting, ROC-AUC. */
+export const hitAuc = [
+  { model: 'Year + genre', auc: 0.613 },
+  { model: 'Spotify audio features', auc: 0.601 },
+  { model: 'Features + year + genre', auc: 0.649 },
+  { model: 'MERT audio + year + genre', auc: 0.646 },
+  { model: 'All of the above', auc: 0.658 },
+  { model: 'All + artist popularity', auc: 0.774 },
+];
+
+/** Share of songs that are hits, with songs split into five equal groups by their artist's popularity. */
+export const hitRateByArtist = [
+  { fifth: 'Least known', rate: 2.1 },
+  { fifth: '2nd', rate: 6.4 },
+  { fifth: '3rd', rate: 10.2 },
+  { fifth: '4th', rate: 15.3 },
+  { fifth: 'Best known', rate: 22.8 },
+];
+
+/**
+ * Hit prediction across Embeat (hit-radar notebook 09): 1.5M random songs, hit = top 1% of popularity within
+ * its decade (1.06% of songs), 3-fold cross-validation grouped by artist, gradient boosting. "Top 5%" repeats
+ * it inside the top 5% of each decade (77,123 songs, hit rate 20.7%), the range our audio catalog lives in.
+ */
+export const hitPopulation = [
+  { features: 'Artist popularity only', 'All songs': 0.912, 'Top 5% only': 0.727 },
+  { features: 'Year + genre', 'All songs': 0.758, 'Top 5% only': 0.594 },
+  { features: 'Sound (Spotify features)', 'All songs': 0.722, 'Top 5% only': 0.592 },
+  { features: 'Sound + year + genre', 'All songs': 0.813, 'Top 5% only': 0.625 },
+  { features: 'All + artist popularity', 'All songs': 0.944, 'Top 5% only': 0.748 },
+];
+
+/** Tempo within 4% of the real MIDI tempo, half/double time accepted (hit-radar notebook 08, 5,892 songs). */
+export const tempoVsMidi = { spotify: 0.736, preview: 0.674 };
+
+/** What the Deezer crawl returned for the 298,790 selected tracks (Beat-Recommender stage 4 notebook, section 2). */
+export const crawlOutcome = [
+  { result: 'Preview found · 273,676', songs: 273676 },
+  { result: 'No preview · 17,675', songs: 17675 },
+  { result: 'No ISRC match · 5,250', songs: 5250 },
+  { result: 'Rate-limited · 1,691', songs: 1691 },
+  { result: 'Failed · 498', songs: 498 },
+];
+
+/** MERT embedding job (stage 4 notebook, section 1) and genre classifier on unseen artists (section 8). */
+export const mert = {
+  vectors: 1092848, // 4 per song: three 10-second slices and their mean, 768 numbers each
+  slices: 819172,
+  augmentedSongs: 14928, // x 4 simulated conditions (noise, room, phone, all three)
+};
+export const genreProbe = [
+  { features: 'Most common genre', accuracy: 0.227 },
+  { features: 'Spotify’s 9 features', accuracy: 0.247 },
+  { features: 'MERT, frozen', accuracy: 0.475 },
+  { features: 'MERT + our head (v2)', accuracy: 0.572 },
 ];

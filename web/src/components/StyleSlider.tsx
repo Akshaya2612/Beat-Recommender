@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { TEMPO_MAX } from '../config';
 import './StyleSlider.css';
 
 interface StyleSliderProps {
@@ -9,21 +10,19 @@ interface StyleSliderProps {
 
 export function StyleSlider({ value, disabled, onChange }: StyleSliderProps) {
   const id = useId();
-  const percent = Math.round(value * 100);
+  const percent = Math.round((value / TEMPO_MAX) * 100);
   return (
     <div className="style-slider">
       <div className="style-slider__labels">
-        <label htmlFor={id}>Style</label>
-        <span className="mono style-slider__value">
-          {100 - percent}% / {percent}%
-        </span>
-        <label htmlFor={id}>Groove</label>
+        <label htmlFor={id}>Sound only</label>
+        <span className="mono style-slider__value">tempo {percent}%</span>
+        <label htmlFor={id}>Match tempo</label>
       </div>
       <input
         id={id}
         type="range"
         min={0}
-        max={1}
+        max={TEMPO_MAX}
         step={0.05}
         value={value}
         disabled={disabled}
@@ -33,8 +32,8 @@ export function StyleSlider({ value, disabled, onChange }: StyleSliderProps) {
         }}
       />
       <p id={`${id}-hint`} className="sr-only">
-        Style follows overall sound and genre. Groove follows rhythm and feel, and copes better with
-        a noisy mic.
+        Left: the closest-sounding songs, whatever their tempo. Right: among those, favour songs at
+        your clip's tempo, or half or double time.
       </p>
     </div>
   );

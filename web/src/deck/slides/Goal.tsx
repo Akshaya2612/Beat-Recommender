@@ -81,29 +81,28 @@ function NeighboursArt() {
 export function GoalSlide() {
   return (
     <SlideFrame
-      kicker="The goal"
+      kicker="The question"
       title={
         <>
-          Shazam tells you <em>which</em> recording it is.
+          Do songs that <em>sound</em> alike
           <br />
-          We tell you what <em>else</em> sounds like it.
+          get <em>heard</em> alike?
         </>
       }
-      lede="Play a song, or hold a phone to a speaker, and get back songs from a catalog of about 94,000 tracks that share its groove, tempo feel, instrumentation and texture."
+      lede="Step 1: teach a model to hear which songs sound alike, from the audio alone. Step 2: check whether songs that sound alike get the same attention."
     >
       <Reveal i={3} className="panel compare">
-        <h3 className="panel__title">Fingerprinting: one exact answer</h3>
+        <h3 className="panel__title">Shazam: which recording is this?</h3>
         <FingerprintArt />
         <p className="panel__text">
-          Matches a known recording. It cannot help with a song it has not indexed.
+          One exact answer for a known recording. We use it only to recognise the song you play.
         </p>
       </Reveal>
       <Reveal i={4} className="panel compare">
-        <h3 className="panel__title">Similarity search: the ten nearest songs</h3>
+        <h3 className="panel__title">Us: what else sounds like it?</h3>
         <NeighboursArt />
         <p className="panel__text">
-          Learns a vector that describes how music sounds, then looks for the closest ones. Works on
-          any song.
+          Ten nearest songs out of 273,676, by sound alone. Works for a song nobody has played yet.
         </p>
       </Reveal>
     </SlideFrame>

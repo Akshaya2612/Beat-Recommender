@@ -37,7 +37,7 @@ function extensionFor(type: string): string {
   return 'audio';
 }
 
-export async function searchSimilar(clip: Clip, grooveWeight: number): Promise<SearchResult> {
+export async function searchSimilar(clip: Clip, tempoWeight: number): Promise<SearchResult> {
   const { gradio, client } = await connect();
   const file =
     clip.blob instanceof File
@@ -46,7 +46,7 @@ export async function searchSimilar(clip: Clip, grooveWeight: number): Promise<S
 
   const response = await client.predict('/search', {
     audio_path: gradio.handle_file(file),
-    groove_weight: grooveWeight,
+    tempo_weight: tempoWeight,
   });
   const [html] = response.data as unknown[];
   if (typeof html !== 'string') throw new Error('Unexpected response from the model.');

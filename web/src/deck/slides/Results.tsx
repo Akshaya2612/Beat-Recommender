@@ -1,14 +1,10 @@
 import { m } from 'motion/react';
 import { ChartBox, Legend, Reveal, SlideFrame, useSlide } from '../SlideKit';
 import { Bars } from '../charts';
+import { retrieval } from '../stats';
 
-/** Run 1 on held-out artists, share of the 10 nearest songs (Beat-Recommender notebook). */
-const runOne = [
-  { method: 'Random', 'Same genre': 0.098, 'Same tempo': 0.238 },
-  { method: 'Spotify features', 'Same genre': 0.206, 'Same tempo': 0.774 },
-  { method: 'MERT, frozen', 'Same genre': 0.307, 'Same tempo': 0.339 },
-  { method: 'MERT + head v1', 'Same genre': 0.344, 'Same tempo': 0.83 },
-];
+/** First four rows of the stage 4 evaluation (see stats.ts): the shortcut. */
+const runOne = retrieval.slice(0, 4);
 
 const MIX = [
   ['Clean slice of the same song', 30, 'var(--chart-4)'],
@@ -26,11 +22,11 @@ export function ResultsSlide() {
     >
       <Reveal i={3} className="panel chartpanel">
         <h3 className="panel__title">Top-10 agreement on unseen artists</h3>
-        <ChartBox label="Grouped bars: the trained head raises tempo agreement to 0.83 and genre agreement to 0.34">
+        <ChartBox label="Grouped bars: head v1 raises tempo agreement to 0.83 but genre agreement only to 0.37">
           {(ratio) => (
             <Bars
               showValue
-              formatValue={(v) => v.toFixed(2)}
+              formatValue={(v) => (v + 1e-9).toFixed(2)}
               data={runOne}
               x="method"
               series={[
@@ -48,21 +44,24 @@ export function ResultsSlide() {
           ]}
         />
         <p className="panel__text">
-          Genre agreement did improve (0.31 to 0.34), but tempo jumped from 0.34 to 0.83 and genre
-          clustering fell. With a phone mic in a noisy room, only 6.5% of songs found themselves.
+          Genre agreement barely moved (0.32 to 0.37) while tempo jumped to 0.83, and clustering by
+          genre got worse. With simulated noise, echo and a phone speaker, only 4% of clips found
+          their own song.
         </p>
       </Reveal>
       <Reveal i={4} className="panel fix">
         <h3 className="panel__title">Head v2: harder training pairs</h3>
         <p className="panel__text">
-          Batches are grouped by tempo so tempo cannot separate songs. Model and blend are chosen on
-          validation; test numbers are reported once.
+          Batches are grouped by tempo so tempo cannot separate songs. Below: the chance of each
+          kind of partner for a song. Degraded copies exist for 10,494 training songs, so most pairs
+          are same-artist or clean. Model and blend are chosen on validation; test numbers are
+          reported once.
         </p>
         <div className="fix__visual">
           <div
             className="mix"
             role="img"
-            aria-label="Training pairs: 40 percent degraded copies, 30 percent same artist, 30 percent clean slices"
+            aria-label="Partner for each training song: 40 percent chance of a degraded copy when one exists, 30 percent another song by the same artist, otherwise another clean slice"
           >
             {MIX.map(([label, share, color], i) => (
               <m.div

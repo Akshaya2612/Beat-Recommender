@@ -4,25 +4,25 @@ const COLUMNS = [
   [
     'What we found',
     [
-      'Metadata alone caps out: audio features barely predict popularity (0.16) and similarity is modest.',
-      'Audio embeddings add a lot: genre agreement of the top-10 rises from 0.21 to 0.34 on unseen artists.',
-      'A model can be right for the wrong reason, so the evaluation has to try to break it.',
+      'Sounding alike is learnable from audio alone: genre agreement 0.22 → 0.48 on artists the model never heard, and it holds up under simulated phone sound.',
+      'Sound predicts hits only modestly (AUC 0.72 across all songs) and the artist far better (0.91); among popular songs, our audio adds 0.01 and the artist 0.12.',
+      'Our first model was right for the wrong reason. Trying to break our own model was the most useful test.',
     ],
   ],
   [
     'Limits',
     [
-      'Genre labels come from the artist, not the track, and are a proxy for “sounds alike”.',
-      'Previews are 30 seconds; Spotify features are estimates, not measurements.',
-      'Data is non-commercial (CC BY-NC) and the audio cannot be shared.',
+      'Popularity is today’s streams, not chart history, and the catalog covers the popular end of each era.',
+      'Genre labels belong to the artist, not the track.',
+      'Association, not cause: fame and hits feed each other.',
     ],
   ],
   [
     'Next',
     [
-      'Identify the exact song first (AudD), then look up similar ones.',
-      'Fall back to metadata search for songs outside the catalog.',
-      'Run the blind listening test to measure what people actually hear.',
+      'Crawl a random, not just popular, sample to repeat the audio-embedding analysis across all songs.',
+      'Blind listening test: do people hear the matches as alike?',
+      'Measure the popularity gap between each hit and its closest-sounding songs.',
     ],
   ],
 ] as const;
@@ -31,7 +31,7 @@ export function ConclusionsSlide() {
   return (
     <SlideFrame
       kicker="Conclusions"
-      title="Sounding alike is learnable, and measuring it is the hard part"
+      title="Sound gets you in the room. Who you are decides who gets heard."
       layout="stack"
     >
       <div className="columns">
@@ -46,6 +46,13 @@ export function ConclusionsSlide() {
           </Reveal>
         ))}
       </div>
+      <Reveal i={5}>
+        <p className="panel__text mono hook__source">
+          UW MSIS 510 coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept
+          private, never redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not
+          affiliated with Spotify, Deezer or Hugging Face.
+        </p>
+      </Reveal>
     </SlideFrame>
   );
 }

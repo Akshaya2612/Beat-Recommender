@@ -165,8 +165,8 @@ const STEPS = [
   ['Slice', 'three 10-second windows'],
   ['MERT encoder', '768 numbers per slice, open weights'],
   ['Groove head', '768 to 512 to 128, trained on song pairs'],
-  ['Blend', 'style and groove, with your slider'],
-  ['Nearest songs', 'cosine search over 94k vectors, top 10 and BPM'],
+  ['Tempo re-rank', 'among the 50 closest, favour your tempo (the slider)'],
+  ['Nearest songs', 'top 10 of 273,676, with BPM and popularity'],
 ];
 
 export function ModelSlide() {
@@ -174,7 +174,7 @@ export function ModelSlide() {
     <SlideFrame
       kicker="How the demo works"
       title="From a few seconds of audio to ten songs that sound alike"
-      lede="The Hugging Face Space runs the same encoder that built the catalog, so queries and songs live in one space."
+      lede="The Hugging Face Space runs the same encoder that built the catalog. If song recognition (AudD) names your song, its stored vectors are used and it is never recommended back."
       layout="stack"
     >
       <div className="model">
@@ -191,18 +191,18 @@ export function ModelSlide() {
           ))}
         </div>
         <Reveal i={10} className="panel blend">
-          <h3 className="panel__title">One slider, two kinds of similar</h3>
+          <h3 className="panel__title">One slider: how much tempo matters</h3>
           <div className="blend__track" aria-hidden="true">
-            <span className="blend__end">Style</span>
+            <span className="blend__end">Sound only</span>
             <span className="blend__rail">
               <span className="blend__thumb" />
             </span>
-            <span className="blend__end">Groove</span>
+            <span className="blend__end">Match tempo</span>
           </div>
           <p className="panel__text">
-            Style is the frozen MERT vector (timbre, instrumentation). Groove is our trained head
-            (rhythm, tempo feel). Their blend weight was picked on validation songs, never on the
-            test set.
+            Left: the closest-sounding songs, whatever their tempo. Right: among those, songs at
+            your clip’s tempo (or half or double time) move up. It starts at the weight picked on
+            validation songs, never on the test set.
           </p>
         </Reveal>
       </div>
