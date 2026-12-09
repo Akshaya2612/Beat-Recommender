@@ -41,3 +41,46 @@ def test_picks_two_blind_matches_and_skips_same_artist(tmp_path):
     page = (tmp_path / "live_listening.html").read_text()
     assert "raw MERT" not in page and "system" not in page.split("const QUESTIONS")[1].split(";")[0]
     assert "raw MERT" in (tmp_path / "live_listening_key.txt").read_text()
+
+
+def test_score_reads_website_answers(tmp_path, capsys):
+    key = [{"song": "Blank Space", "artist": "Taylor Swift", "letter": "A", "system": "our model"},
+           {"song": "Blank Space", "artist": "Taylor Swift", "letter": "B", "system": "raw MERT"}]
+    (tmp_path / "key.json").write_text(json.dumps(key))
+    ans = tmp_path / "answers"; ans.mkdir()
+    for name, a, b in (("Ana", 5, 2), ("Bo", 4, 4), ("Cy", 2, 3)):
+        (ans / f"{name}.json").write_text(json.dumps({"rater": name, "ratings": [
+            {"song": "Blank Space", "artist": "Taylor Swift", "letter": "A", "rating": a},
+            {"song": "Blank Space", "artist": "Taylor Swift", "letter": "B", "rating": b}]}))
+    df = live.score(tmp_path / "key.json", folder=ans)
+    out = capsys.readouterr().out
+    assert df.height == 6 and "3 people" in out
+    assert "higher than raw MERT in 33% of answers (lower 33%, tied 33%)" in out
+
+
+def test_space_rate_endpoint_saves_one_file(monkeypatch):
+    spec2 = importlib.util.spec_from_file_location("ratings", HERE / "demo" / "ratings.py")
+    ratings = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(ratings)
+    assert "not set up" in ratings.save_ratings("{}")
+    monkeypatch.setenv("RATINGS_REPO", "me/beat-listening")
+    saved = {}
+
+    class FakeApi:
+        def __init__(self, token=None):
+            pass
+
+        def upload_file(self, path_or_fileobj, path_in_repo, repo_id, repo_type, commit_message):
+            saved.update(path=path_in_repo, repo=repo_id, type=repo_type, body=json.loads(path_or_fileobj))
+
+    import huggingface_hub
+    monkeypatch.setattr(huggingface_hub, "HfApi", FakeApi)
+    payload = json.dumps({"rater": "Ana <script>", "ratings": [
+        {"song": "Blank Space", "artist": "Taylor Swift", "letter": "a", "rating": 4},
+        {"song": "Blank Space", "artist": "Taylor Swift", "letter": "B", "rating": 9},
+        {"song": "x", "letter": "Z", "rating": 3}]})
+    assert ratings.save_ratings(payload) == "saved 1 ratings"
+    assert saved["repo"] == "me/beat-listening" and saved["type"] == "dataset"
+    assert saved["path"].startswith("answers/") and saved["body"]["rater"] == "Ana script"
+    assert saved["body"]["ratings"] == [{"song": "Blank Space", "artist": "Taylor Swift", "letter": "A", "rating": 4}]
+    assert "please add your name" in ratings.save_ratings(json.dumps({"rater": "  ", "ratings": []}))
+    assert "too large" in ratings.save_ratings("x" * 30000)

@@ -1,0 +1,605 @@
+From bab5e554a9e2d2f594bc170f5c3c960355daa6c5 Mon Sep 17 00:00:00 2001
+From: Akshaya2612 <akshaya2612@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 20:39:07 -0800
+Subject: [PATCH] Listening test page at /listening (blind A/B, answers saved
+ through the Space)
+
+- reads public/listening.json (made by tools/live_listening.py in Beat-Recommender; no answers in it)
+- Spotify players, 1-5 per match, name; 'Send my answers' calls the Space's hidden /rate endpoint
+- if the Space can't be reached, offers the answers as a CSV download
+- progress kept in the browser; unit tests for the payload and CSV
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/Root.tsx                  |  21 +--
+ web/src/lib/searchClient.ts       |  10 ++
+ web/src/listening/Listening.css   | 160 ++++++++++++++++++++++
+ web/src/listening/Listening.tsx   | 213 ++++++++++++++++++++++++++++++
+ web/src/listening/answers.test.ts |  39 ++++++
+ web/src/listening/answers.ts      |  61 +++++++++
+ web/src/router.ts                 |   6 +-
+ 7 files changed, 498 insertions(+), 12 deletions(-)
+ create mode 100644 web/src/listening/Listening.css
+ create mode 100644 web/src/listening/Listening.tsx
+ create mode 100644 web/src/listening/answers.test.ts
+ create mode 100644 web/src/listening/answers.ts
+
+diff --git a/web/src/Root.tsx b/web/src/Root.tsx
+index e5da02b..bcbbe87 100644
+--- a/web/src/Root.tsx
++++ b/web/src/Root.tsx
+@@ -1,11 +1,12 @@
+ import { lazy, Suspense, useSyncExternalStore } from 'react';
+ import { flushSync } from 'react-dom';
+ import { App } from './App';
+-import { inPresentation } from './router';
++import { inListening, inPresentation } from './router';
+ 
+ // The presentation (and the chart library it needs) is only downloaded when it is opened.
+ const loadDeck = () => import('./deck/Deck');
+ const Deck = lazy(loadDeck);
++const Listening = lazy(() => import('./listening/Listening'));
+ 
+ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ 
+@@ -30,14 +31,14 @@ function subscribe(onChange: () => void) {
+   };
+ }
+ 
+-/** Path routing: the demo is the default, `/presentation` opens the slide deck. */
++const page = () => (inPresentation() ? 'deck' : inListening() ? 'listening' : 'demo');
++
++/**
++ * Path routing: the demo is the default, `/presentation` opens the slide deck and `/listening`
++ * the blind listening test.
++ */
+ export function Root() {
+-  const presentation = useSyncExternalStore(subscribe, inPresentation);
+-  return presentation ? (
+-    <Suspense fallback={null}>
+-      <Deck />
+-    </Suspense>
+-  ) : (
+-    <App />
+-  );
++  const current = useSyncExternalStore(subscribe, page);
++  if (current === 'demo') return <App />;
++  return <Suspense fallback={null}>{current === 'deck' ? <Deck /> : <Listening />}</Suspense>;
+ }
+diff --git a/web/src/lib/searchClient.ts b/web/src/lib/searchClient.ts
+index 37aae03..2d76afb 100644
+--- a/web/src/lib/searchClient.ts
++++ b/web/src/lib/searchClient.ts
+@@ -52,3 +52,13 @@ export async function searchSimilar(clip: Clip, tempoWeight: number): Promise<Se
+   if (typeof html !== 'string') throw new Error('Unexpected response from the model.');
+   return parseResults(html);
+ }
++
++/** Sends listening-test answers to the Space's hidden /rate endpoint; resolves with its reply. */
++export async function submitRatings(payload: string): Promise<string> {
++  const { client } = await connect();
++  const response = await client.predict('/rate', { payload });
++  const [reply] = response.data as unknown[];
++  if (typeof reply !== 'string') throw new Error('Unexpected response from the Space.');
++  if (reply.startsWith('error')) throw new Error(reply.replace(/^error:\s*/, ''));
++  return reply;
++}
+diff --git a/web/src/listening/Listening.css b/web/src/listening/Listening.css
+new file mode 100644
+index 0000000..8fe8cd4
+--- /dev/null
++++ b/web/src/listening/Listening.css
+@@ -0,0 +1,160 @@
++.listening {
++  max-width: 820px;
++  margin: 0 auto;
++  padding: 24px 20px 120px;
++}
++
++.listening__brand {
++  display: inline-flex;
++  gap: 10px;
++  align-items: center;
++  color: var(--color-paper);
++  font-weight: 510;
++  text-decoration: none;
++}
++
++.listening__title {
++  margin: 40px 0 12px;
++  color: var(--color-paper);
++  font-size: clamp(32px, 6vw, 48px);
++  font-weight: 510;
++  letter-spacing: -0.03em;
++  line-height: 1.05;
++}
++
++.listening__lede {
++  max-width: 62ch;
++  color: var(--color-fog);
++  font-size: 17px;
++}
++
++.listening__muted {
++  color: var(--color-fog);
++  font-size: 14px;
++}
++
++.listening__name {
++  display: grid;
++  gap: 6px;
++  max-width: 320px;
++  margin: 28px 0 8px;
++  color: var(--color-fog);
++  font-size: 13px;
++}
++
++.listening__name input {
++  padding: 10px 12px;
++  border: 1px solid var(--color-graphite);
++  border-radius: var(--radius-md);
++  background: var(--color-carbon);
++  color: var(--color-paper);
++}
++
++.listening__card {
++  margin: 16px 0;
++  padding: 18px;
++  border-radius: var(--radius-lg);
++  background: var(--color-carbon);
++  box-shadow: inset 0 0 0 1px var(--color-graphite);
++}
++
++.listening__kicker {
++  color: var(--color-signal-teal);
++  font-family: var(--font-mono);
++  font-size: 12px;
++  letter-spacing: 0.04em;
++  text-transform: uppercase;
++}
++
++.listening__song {
++  margin: 4px 0 8px;
++  color: var(--color-paper);
++  font-size: 18px;
++  font-weight: 510;
++}
++
++.listening__player {
++  display: block;
++  width: 100%;
++  height: 80px;
++  margin-top: 6px;
++  border: 0;
++  border-radius: 12px;
++}
++
++.listening__match {
++  margin-top: 14px;
++  padding-top: 14px;
++  border-top: 1px solid var(--color-graphite);
++}
++
++.listening__scale {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 6px;
++  margin-top: 10px;
++}
++
++.listening__dot {
++  min-width: 44px;
++  height: 40px;
++  border: 1px solid var(--color-graphite);
++  border-radius: var(--radius-md);
++  background: transparent;
++  cursor: pointer;
++}
++
++.listening__dot[aria-checked='true'] {
++  border-color: var(--color-iris-violet);
++  background: var(--color-iris-violet);
++  color: var(--color-paper);
++}
++
++.listening__bar {
++  position: sticky;
++  bottom: 0;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 12px;
++  align-items: center;
++  margin-top: 24px;
++  padding: 14px 0;
++  border-top: 1px solid var(--color-graphite);
++  background: var(--color-void);
++}
++
++.listening__send {
++  padding: 12px 18px;
++  border: 0;
++  border-radius: 10px;
++  background: linear-gradient(110deg, #01717d, #4f46e5, #6f45c8);
++  color: var(--color-paper);
++  font-weight: 510;
++  cursor: pointer;
++}
++
++.listening__send:disabled {
++  cursor: default;
++  opacity: 0.5;
++}
++
++.listening__link {
++  border: 0;
++  background: none;
++  color: var(--color-mist);
++  text-decoration: underline;
++  cursor: pointer;
++}
++
++.listening__status {
++  flex-basis: 100%;
++  font-size: 14px;
++}
++
++.listening__status--saved {
++  color: var(--color-pulse-green);
++}
++
++.listening__status--error {
++  color: var(--color-coral-red);
++}
+diff --git a/web/src/listening/Listening.tsx b/web/src/listening/Listening.tsx
+new file mode 100644
+index 0000000..bc7ed6e
+--- /dev/null
++++ b/web/src/listening/Listening.tsx
+@@ -0,0 +1,213 @@
++import { useEffect, useMemo, useState } from 'react';
++import { LogoMark } from '../components/icons';
++import { HOME_PATH, route } from '../router';
++import { submitRatings } from '../lib/searchClient';
++import {
++  answerKey,
++  isListeningTest,
++  toCsv,
++  toPayload,
++  type Answers,
++  type ListeningTest,
++} from './answers';
++import './Listening.css';
++
++const STORE = 'beat-listening-answers';
++
++function load(): { rater: string; answers: Answers } {
++  try {
++    const raw = localStorage.getItem(STORE);
++    if (raw) return JSON.parse(raw) as { rater: string; answers: Answers };
++  } catch {
++    /* storage can be unavailable; start empty */
++  }
++  return { rater: '', answers: {} };
++}
++
++function Player({ id, label }: { id: string; label: string }) {
++  if (!id) return <p className="listening__muted">No preview link for this one.</p>;
++  return (
++    <iframe
++      className="listening__player"
++      title={label}
++      src={`https://open.spotify.com/embed/track/${id}`}
++      loading="lazy"
++      allow="encrypted-media"
++    />
++  );
++}
++
++type Status = { kind: 'idle' | 'sending' | 'saved' | 'error'; text?: string };
++
++/** The blind listening test: a few songs, matches A/B from two systems in a random order. */
++export default function Listening() {
++  const [test, setTest] = useState<ListeningTest | null>(null);
++  const [missing, setMissing] = useState(false);
++  const [{ rater, answers }, setState] = useState(load);
++  const [status, setStatus] = useState<Status>({ kind: 'idle' });
++
++  useEffect(() => {
++    fetch(`${HOME_PATH}listening.json`, { cache: 'no-store' })
++      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
++      .then((data: unknown) => {
++        if (isListeningTest(data)) setTest(data);
++        else setMissing(true);
++      })
++      .catch(() => {
++        setMissing(true);
++      });
++  }, []);
++
++  useEffect(() => {
++    try {
++      localStorage.setItem(STORE, JSON.stringify({ rater, answers }));
++    } catch {
++      /* not saved between visits; the page still works */
++    }
++  }, [rater, answers]);
++
++  const total = useMemo(
++    () => (test ? test.questions.reduce((n, q) => n + q.matches.length, 0) : 0),
++    [test],
++  );
++  const done = Object.keys(answers).length;
++
++  const rate = (key: string, value: number) => {
++    setState((s) => ({ ...s, answers: { ...s.answers, [key]: value } }));
++    if (status.kind !== 'sending') setStatus({ kind: 'idle' });
++  };
++
++  const send = () => {
++    if (!test) return;
++    if (!rater.trim()) {
++      setStatus({ kind: 'error', text: 'Please add your name at the top first.' });
++      return;
++    }
++    setStatus({ kind: 'sending' });
++    submitRatings(toPayload(test, rater, answers))
++      .then(() => {
++        setStatus({ kind: 'saved', text: `Saved ${done} ratings. Thank you!` });
++      })
++      .catch((e: unknown) => {
++        setStatus({
++          kind: 'error',
++          text: `Couldn't save (${e instanceof Error ? e.message.replace(/\.$/, '') : 'unknown error'}). You can download your answers instead and send them over.`,
++        });
++      });
++  };
++
++  const download = () => {
++    if (!test) return;
++    const blob = new Blob([toCsv(test, rater || 'anonymous', answers)], { type: 'text/csv' });
++    const a = document.createElement('a');
++    a.href = URL.createObjectURL(blob);
++    a.download = `listening_${(rater || 'anonymous').replace(/[^A-Za-z0-9]+/g, '_')}.csv`;
++    a.click();
++  };
++
++  return (
++    <main className="listening">
++      <a className="listening__brand" href={HOME_PATH} onClick={route}>
++        <LogoMark width={18} height={18} />
++        Beat Recommender
++      </a>
++      <h1 className="listening__title">Do these sound alike?</h1>
++      <p className="listening__lede">
++        For each song, play it, then play matches A and B. Score each match from 1 (nothing alike)
++        to 5 (very similar) on how it <em>sounds</em>: the beat, the feel, the instruments. Not on
++        whether you like it or know the artist. A and B come from two versions of our model, in a
++        random order. About 5 minutes.
++      </p>
++
++      {missing && (
++        <p className="listening__muted" role="status">
++          No listening test is set up yet.
++        </p>
++      )}
++
++      {test && (
++        <>
++          <label className="listening__name">
++            <span>Your name</span>
++            <input
++              value={rater}
++              maxLength={40}
++              placeholder="First name"
++              onChange={(e) => {
++                setState((s) => ({ ...s, rater: e.target.value }));
++              }}
++            />
++          </label>
++
++          {test.questions.map((q, i) => (
++            <section key={`${q.song}-${q.artist}`} className="listening__card">
++              <p className="listening__kicker">
++                Song {i + 1} of {test.questions.length}
++              </p>
++              <h2 className="listening__song">
++                {q.song} · {q.artist}
++              </h2>
++              <Player id={q.id} label={`${q.song} by ${q.artist}`} />
++              {q.matches.map((m) => {
++                const key = answerKey(i, m.letter);
++                return (
++                  <div key={m.letter} className="listening__match">
++                    <p className="listening__kicker">Match {m.letter}</p>
++                    <Player id={m.id} label={`Match ${m.letter}`} />
++                    <div
++                      className="listening__scale"
++                      role="radiogroup"
++                      aria-label={`How alike is match ${m.letter}, 1 to 5`}
++                    >
++                      {[1, 2, 3, 4, 5].map((v) => (
++                        <button
++                          key={v}
++                          type="button"
++                          role="radio"
++                          aria-checked={answers[key] === v}
++                          className="listening__dot"
++                          onClick={() => {
++                            rate(key, v);
++                          }}
++                        >
++                          {v}
++                        </button>
++                      ))}
++                    </div>
++                  </div>
++                );
++              })}
++            </section>
++          ))}
++
++          <div className="listening__bar">
++            <button
++              type="button"
++              className="listening__send"
++              disabled={status.kind === 'sending' || done === 0}
++              onClick={send}
++            >
++              {status.kind === 'sending' ? 'Saving…' : 'Send my answers'}
++            </button>
++            <span className="listening__muted">
++              {done} of {total} rated
++            </span>
++            {status.kind === 'error' && (
++              <button type="button" className="listening__link" onClick={download}>
++                Download my answers
++              </button>
++            )}
++            {status.text && (
++              <p
++                className={`listening__status listening__status--${status.kind}`}
++                role={status.kind === 'error' ? 'alert' : 'status'}
++              >
++                {status.text}
++              </p>
++            )}
++          </div>
++        </>
++      )}
++    </main>
++  );
++}
+diff --git a/web/src/listening/answers.test.ts b/web/src/listening/answers.test.ts
+new file mode 100644
+index 0000000..176f07f
+--- /dev/null
++++ b/web/src/listening/answers.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from 'vitest';
++import { isListeningTest, toCsv, toPayload, type ListeningTest } from './answers';
++
++const test: ListeningTest = {
++  test: 'live',
++  questions: [
++    {
++      song: 'Blank Space',
++      artist: 'Taylor Swift',
++      id: 'x'.repeat(22),
++      matches: [
++        { letter: 'A', song: 'S1', artist: 'X', id: 'a'.repeat(22) },
++        { letter: 'B', song: 'S2', artist: 'Y', id: 'b'.repeat(22) },
++      ],
++    },
++  ],
++};
++
++describe('listening answers', () => {
++  it('sends only rated matches, without the matches’ names', () => {
++    const body = JSON.parse(toPayload(test, ' Ana ', { '0-A': 4 })) as Record<string, unknown>;
++    expect(body).toEqual({
++      rater: 'Ana',
++      test: 'live',
++      ratings: [{ song: 'Blank Space', artist: 'Taylor Swift', letter: 'A', rating: 4 }],
++    });
++  });
++
++  it('builds a CSV fallback', () => {
++    expect(toCsv(test, 'Ana', { '0-A': 4, '0-B': 2 })).toBe(
++      'rater,song,artist,letter,rating\n"Ana","Blank Space","Taylor Swift",A,4\n"Ana","Blank Space","Taylor Swift",B,2\n',
++    );
++  });
++
++  it('recognises a questions file', () => {
++    expect(isListeningTest(test)).toBe(true);
++    expect(isListeningTest({ questions: 'nope' })).toBe(false);
++  });
++});
+diff --git a/web/src/listening/answers.ts b/web/src/listening/answers.ts
+new file mode 100644
+index 0000000..aac3c0b
+--- /dev/null
++++ b/web/src/listening/answers.ts
+@@ -0,0 +1,61 @@
++/** The questions file the team's run produces (tools/live_listening.py in Beat-Recommender). */
++export interface ListeningMatch {
++  letter: string;
++  song: string;
++  artist: string;
++  id: string;
++}
++export interface ListeningQuestion {
++  song: string;
++  artist: string;
++  id: string;
++  matches: ListeningMatch[];
++}
++export interface ListeningTest {
++  test: string;
++  questions: ListeningQuestion[];
++}
++
++/** answers[`${questionIndex}-${letter}`] = rating 1-5 */
++export type Answers = Record<string, number>;
++
++export const answerKey = (q: number, letter: string) => `${q}-${letter}`;
++
++export function isListeningTest(x: unknown): x is ListeningTest {
++  if (!x || typeof x !== 'object') return false;
++  const qs = (x as { questions?: unknown }).questions;
++  return (
++    Array.isArray(qs) &&
++    qs.every(
++      (q: unknown) =>
++        !!q &&
++        typeof (q as ListeningQuestion).song === 'string' &&
++        Array.isArray((q as ListeningQuestion).matches),
++    )
++  );
++}
++
++/** What the Space's /rate endpoint stores: one row per rated match. */
++export function toPayload(test: ListeningTest, rater: string, answers: Answers): string {
++  const ratings = test.questions.flatMap((q, i) =>
++    q.matches
++      .filter((m) => answers[answerKey(i, m.letter)])
++      .map((m) => ({
++        song: q.song,
++        artist: q.artist,
++        letter: m.letter,
++        rating: answers[answerKey(i, m.letter)],
++      })),
++  );
++  return JSON.stringify({ rater: rater.trim(), test: test.test || 'live', ratings });
++}
++
++/** The same rows as a CSV, for when the Space can't be reached. */
++export function toCsv(test: ListeningTest, rater: string, answers: Answers): string {
++  const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
++  const { ratings } = JSON.parse(toPayload(test, rater, answers)) as {
++    ratings: { song: string; artist: string; letter: string; rating: number }[];
++  };
++  const lines = ratings.map((r) => [q(rater.trim()), q(r.song), q(r.artist), r.letter, r.rating]);
++  return ['rater,song,artist,letter,rating', ...lines.map((l) => l.join(','))].join('\n') + '\n';
++}
+diff --git a/web/src/router.ts b/web/src/router.ts
+index 5591c1f..e01c262 100644
+--- a/web/src/router.ts
++++ b/web/src/router.ts
+@@ -3,9 +3,11 @@ import type { MouseEvent } from 'react';
+ /** Clean paths instead of `#/…`. The base is `/` in dev and `/hit-radar/` on GitHub Pages. */
+ export const HOME_PATH = import.meta.env.BASE_URL;
+ export const PRESENTATION_PATH = `${HOME_PATH}presentation`;
++export const LISTENING_PATH = `${HOME_PATH}listening`;
+ 
+-export const inPresentation = () =>
+-  window.location.pathname.replace(/\/$/, '') === PRESENTATION_PATH;
++const here = () => window.location.pathname.replace(/\/$/, '');
++export const inPresentation = () => here() === PRESENTATION_PATH;
++export const inListening = () => here() === LISTENING_PATH;
+ 
+ export function go(path: string) {
+   window.history.pushState(null, '', path);
+-- 
+2.43.0
+

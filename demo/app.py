@@ -439,6 +439,9 @@ with gr.Blocks(title="Beat Recommender", theme=THEME, css=CSS) as demo:
     go.click(search, inputs=[audio, slider], outputs=[out, state])
     audio.stop_recording(search, inputs=[audio, slider], outputs=[out, state])
     slider.release(rerank, inputs=[state, slider], outputs=out)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # ratings.py sits next to this file
+    from ratings import add_rate_endpoint                       # hidden /rate API for the website's listening test
+    add_rate_endpoint(gr)
 
 if __name__ == "__main__":
     demo.launch()

@@ -11,8 +11,12 @@ Left out: the same artist (also "feat." credits), any title containing the song'
 karaoke, tributes, remixes and similar remakes, so neither match is just the same song again.
 
 It writes, next to MODEL_DIR:
-  live_listening.html  one page, Spotify players, the two matches as "A" and "B" in a random order
-  live_listening_key.txt  which letter is which (keep it for the reveal)
+  live_listening.html      one page, Spotify players, the two matches as "A" and "B" in a random order
+  listening.json           the same questions for the website's /listening page (no answers in it)
+  live_listening_key.txt   which letter is which (keep it for the reveal), and the same as .json
+
+Score the website's answers (stored by the Space in a private dataset):
+    python tools/live_listening.py score live_listening_key.json --repo akshayaGPT/beat-listening
 MODEL_DIR holds catalog.parquet, index.faiss, style.npy, blend.json and optionally bpm.parquet.
 """
 import json
@@ -110,7 +114,7 @@ def main(model_dir, queries, seed=5):
     tw = float(blend.get("tempo_weight", 0.05))
     ids, names, artists = cat["track_id"].to_list(), cat["name"].to_list(), cat["artist"].to_list()
     rng = np.random.default_rng(seed)
-    questions, key = [], []
+    questions, key, key_rows = [], [], []
     for query in queries:
         qi, near = find(cat, query)
         if qi is None:
@@ -129,6 +133,7 @@ def main(model_dir, queries, seed=5):
         for letter, (system, m) in sorted(zip(letters, picks.items())):
             matches.append({"letter": letter, "song": names[m], "artist": artists[m], "id": ids[m]})
             key.append(f"{names[qi]} ({artists[qi]}): {letter} = {system}  ->  {names[m]} by {artists[m]}")
+            key_rows.append({"song": names[qi], "artist": artists[qi], "letter": letter, "system": system})
         questions.append({"song": names[qi], "artist": artists[qi], "id": ids[qi], "matches": matches})
         print(f"\n{names[qi]} · {artists[qi]}")
         for m in matches:
@@ -142,11 +147,59 @@ def main(model_dir, queries, seed=5):
                 .replace('const total = QUESTIONS.length * 3;', 'const total = QUESTIONS.length * 2;'))
     (out / "live_listening.html").write_text(page, encoding="utf-8")
     (out / "live_listening_key.txt").write_text("\n".join(key) + "\n", encoding="utf-8")
-    print(f"\nwrote {out / 'live_listening.html'} and {out / 'live_listening_key.txt'} (the reveal)")
+    (out / "live_listening_key.json").write_text(json.dumps(key_rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "listening.json").write_text(json.dumps({"test": "live", "questions": questions},
+                                                   ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\nwrote {out / 'live_listening.html'}, {out / 'listening.json'} (for the website) "
+          f"and {out / 'live_listening_key.txt'} (the reveal)")
     return questions, key
 
 
+def score(key_json, repo=None, folder=None):
+    """Un-blind the website's answers: average rating per system and per song, and votes per song."""
+    key = {(k["song"], k["letter"]): k["system"] for k in json.loads(Path(key_json).read_text())}
+    if repo:
+        from huggingface_hub import snapshot_download
+        folder = snapshot_download(repo, repo_type="dataset", allow_patterns=["answers/*.json"])
+    files = sorted(Path(folder).rglob("*.json"))
+    rows = []
+    for f in files:
+        sub = json.loads(f.read_text())
+        for r in sub.get("ratings", []):
+            system = key.get((r["song"], r["letter"]))
+            if system:
+                rows.append({"rater": sub.get("rater", f.stem), "song": r["song"], "system": system,
+                             "rating": int(r["rating"])})
+    if not rows:
+        sys.exit("no answers matched the key: check that the key and the website's listening.json are from the same run")
+    df = pl.DataFrame(rows)
+    print(f"{df['rater'].n_unique()} people, {df['song'].n_unique()} songs, {df.height} ratings\n")
+    print(df.group_by("system").agg(pl.col("rating").mean().round(2).alias("mean rating (1-5)"),
+                                    pl.len().alias("ratings")).sort("system"))
+    wide = (df.group_by("rater", "song", "system").agg(pl.col("rating").mean())
+              .pivot(on="system", index=["rater", "song"], values="rating"))
+    if {"our model", "raw MERT"} <= set(wide.columns):
+        d = (wide["our model"] - wide["raw MERT"]).drop_nulls()
+        print(f"\nour model rated higher than raw MERT in {(d > 0).mean():.0%} of answers "
+              f"(lower {(d < 0).mean():.0%}, tied {(d == 0).mean():.0%})")
+        per_song = (wide.with_columns((pl.col("our model") > pl.col("raw MERT")).alias("ours"),
+                                      (pl.col("our model") < pl.col("raw MERT")).alias("mert"))
+                        .group_by("song").agg(pl.col("ours").sum().alias("preferred ours"),
+                                              pl.col("mert").sum().alias("preferred raw MERT")).sort("song"))
+        print("\nper song (number of people):")
+        print(per_song)
+    return df
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
+    if len(sys.argv) >= 2 and sys.argv[1] == "score":
+        import argparse
+        ap = argparse.ArgumentParser()
+        ap.add_argument("cmd"); ap.add_argument("key")
+        ap.add_argument("--repo"); ap.add_argument("--dir")
+        a = ap.parse_args()
+        score(a.key, a.repo, a.dir)
+    elif len(sys.argv) < 3:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2:])
+    else:
+        main(sys.argv[1], sys.argv[2:])
