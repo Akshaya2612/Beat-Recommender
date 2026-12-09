@@ -7,7 +7,7 @@ const FINDINGS = [
     value: '0.22 → 0.48',
     tone: 'teal',
     head: 'Sound-alikes, found from audio alone',
-    text: 'Top-10 genre agreement on artists the model never heard. And genre is only a rough yardstick: the label belongs to the artist, and a genre’s sound drifts across decades.',
+    text: 'Top-10 genre agreement on artists the model never heard. And genre is only a rough yardstick: the label belongs to the artist, not the song.',
   },
   {
     tag: 'Sounding alike isn’t enough',
