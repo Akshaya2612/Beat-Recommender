@@ -7,7 +7,8 @@ and its closest-sounding song from two systems:
   * raw MERT: the pretrained model's vectors as they are (style.npy)
   * our model: the same ranking as the demo (style/groove blend from blend.json, then the tempo
     re-rank among the 50 closest)
-Same-artist songs and other versions of the same title are left out, like in the demo.
+Left out: the same artist (also "feat." credits), any title containing the song's title, and covers,
+karaoke, tributes, remixes and similar remakes, so neither match is just the same song again.
 
 It writes, next to MODEL_DIR:
   live_listening.html  one page, Spotify players, the two matches as "A" and "B" in a random order
@@ -28,6 +29,10 @@ sys.path.insert(0, str(HERE))
 from listening_kit import PAGE  # noqa: E402
 
 CANDIDATES, TOL = 50, 0.08
+# covers, karaoke and other remakes of the query would be a giveaway ("it's the same song!")
+REMAKE = re.compile(r"karaoke|cover|tribute|instrumental|made famous|in the style of|originally performed|"
+                    r"backing track|lullaby|8 ?bit|piano version|music box|sped up|slowed|nightcore|"
+                    r"reverb|acapella|a cappella|remix|rendition|workout|vs\.?", re.I)
 
 
 def norm(s):
@@ -86,11 +91,14 @@ def find(cat, query):
 
 
 def best_match(scores, q_idx, cat, banned_artist, banned_title, tempo=None, tempo_weight=0.0):
-    order = np.argsort(-scores)[: CANDIDATES * 4]
+    order = np.argsort(-scores)[: CANDIDATES * 20]
     names = cat["name"].to_list()
     artists = cat["artist"].to_list()
-    cand = [i for i in order if i != q_idx and norm(artists[i]) != banned_artist
-            and norm(names[i]) != banned_title][:CANDIDATES]
+    def ok(i):
+        n, a, raw = norm(names[i]), norm(artists[i]), f"{names[i]} {artists[i]}"
+        return (i != q_idx and a != banned_artist and banned_artist not in a
+                and banned_title not in n and n not in banned_title and not REMAKE.search(raw))
+    cand = [i for i in order if ok(i)][:CANDIDATES]
     cand = np.array(cand)
     total = scores[cand] + (tempo_weight * closeness(tempo[q_idx], tempo[cand]) if tempo is not None else 0)
     return int(cand[np.argmax(total)])
