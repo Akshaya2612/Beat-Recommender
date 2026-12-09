@@ -9,6 +9,7 @@ import { FixSlide } from './Fix';
 import { GoalSlide } from './Goal';
 import { HeardSlide } from './Heard';
 import { HookSlide } from './Hook';
+import { MertSlide } from './Mert';
 import { MethodsSlide } from './Methods';
 import { ModelSlide } from './Model';
 import { ObstaclesSlide } from './Obstacles';
@@ -18,7 +19,7 @@ import { ResultsSlide } from './Results';
 import { TitleSlide } from './Title';
 
 /**
- * "Sound alike, heard alike?" (about 15 minutes, 18 slides). Architecture, Azure, Crawler, Enrich and Structure
+ * "Sound alike, heard alike?" (about 15 minutes, 19 slides). Architecture, Azure, Crawler, Enrich and Structure
  * are kept as files but left out of the talk; their key facts moved into Augment, Methods and Obstacles.
  */
 export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
@@ -29,7 +30,8 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
   { id: 'data', title: 'The data', Slide: DataSlide },
   { id: 'explore', title: 'Exploratory analysis', Slide: ExploreSlide },
   { id: 'ceiling', title: 'What metadata can do', Slide: CeilingSlide },
-  { id: 'augment', title: 'Getting the audio', Slide: AugmentSlide },
+  { id: 'augment', title: 'Our own dataset', Slide: AugmentSlide },
+  { id: 'mert', title: 'Turning sound into numbers', Slide: MertSlide },
   { id: 'model', title: 'How it hears', Slide: ModelSlide },
   { id: 'results', title: 'The shortcut', Slide: ResultsSlide },
   { id: 'fix', title: 'The fix', Slide: FixSlide },

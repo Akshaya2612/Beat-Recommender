@@ -26,7 +26,7 @@ export function ResultsSlide() {
           {(ratio) => (
             <Bars
               showValue
-              formatValue={(v) => v.toFixed(2)}
+              formatValue={(v) => (v + 1e-9).toFixed(2)}
               data={runOne}
               x="method"
               series={[

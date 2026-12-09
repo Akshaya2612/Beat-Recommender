@@ -17,7 +17,7 @@ export function FixSlide() {
           {(ratio) => (
             <Bars
               showValue
-              formatValue={(v) => v.toFixed(2)}
+              formatValue={(v) => (v + 1e-9).toFixed(2)}
               data={retrieval.slice(1)}
               x="method"
               series={[

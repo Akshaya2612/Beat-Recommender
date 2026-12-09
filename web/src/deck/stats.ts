@@ -188,3 +188,25 @@ export const hitPopulation = [
 
 /** Tempo within 4% of the real MIDI tempo, half/double time accepted (hit-radar notebook 08, 5,892 songs). */
 export const tempoVsMidi = { spotify: 0.736, preview: 0.674 };
+
+/** What the Deezer crawl returned for the 298,790 selected tracks (Beat-Recommender stage 4 notebook, section 2). */
+export const crawlOutcome = [
+  { result: 'Preview found · 273,676', songs: 273676 },
+  { result: 'No preview · 17,675', songs: 17675 },
+  { result: 'No ISRC match · 5,250', songs: 5250 },
+  { result: 'Rate-limited · 1,691', songs: 1691 },
+  { result: 'Failed · 498', songs: 498 },
+];
+
+/** MERT embedding job (stage 4 notebook, section 1) and genre classifier on unseen artists (section 8). */
+export const mert = {
+  vectors: 1092848, // 4 per song: three 10-second slices and their mean, 768 numbers each
+  slices: 819172,
+  augmentedSongs: 14928, // x 4 simulated conditions (noise, room, phone, all three)
+};
+export const genreProbe = [
+  { features: 'Most common genre', accuracy: 0.227 },
+  { features: 'Spotify’s 9 features', accuracy: 0.247 },
+  { features: 'MERT, frozen', accuracy: 0.475 },
+  { features: 'MERT + our head (v2)', accuracy: 0.572 },
+];

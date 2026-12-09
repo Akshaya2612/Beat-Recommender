@@ -15,7 +15,7 @@ export function HeardSlide() {
           {(ratio) => (
             <Bars
               showValue
-              formatValue={(v) => v.toFixed(2)}
+              formatValue={(v) => (v + 1e-9).toFixed(2)}
               data={hitAuc}
               x="model"
               series={[{ key: 'auc', color: 'var(--chart-1)' }]}

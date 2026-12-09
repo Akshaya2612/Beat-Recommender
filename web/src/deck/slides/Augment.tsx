@@ -1,5 +1,7 @@
+import { Bars } from '../charts';
+import { crawlOutcome } from '../stats';
 import { m } from 'motion/react';
-import { Reveal, SlideFrame, useSlide } from '../SlideKit';
+import { ChartBox, Reveal, SlideFrame, useSlide } from '../SlideKit';
 
 interface Stage {
   value: string;
@@ -26,25 +28,18 @@ const STAGES: Stage[] = [
   },
 ];
 
-const RULES = [
-  'Three eras, so the catalog is not just this decade',
-  'Top ~100,000 by Spotify popularity in each era',
-  'Valid 12-character ISRC (the key to Deezer); one row per recording',
-  'Crawl on Azure containers, embeddings on Modal GPUs, training on Colab: a few dollars in all',
-];
-
 export function AugmentSlide() {
   const { active } = useSlide();
   return (
     <SlideFrame
-      kicker="Augmenting the data"
+      kicker="Our own dataset"
       title="Embeat tells us what a song is. We went and got how it sounds."
-      lede="The metadata gave us the shortlist; a resumable crawler fetched a 30-second preview for each song."
+      lede="The ~100,000 most popular songs of each era (1980–99, 2000–20, 2021–25), one per recording. A resumable crawler on Azure looked each one up on Deezer by its ISRC and saved a 30-second preview."
     >
       <div
         className="funnel"
         role="img"
-        aria-label="Funnel from 45 million tracks to about 94 thousand with audio, on a log scale"
+        aria-label="Funnel from 45 million tracks to 298,790 selected and 273,676 with audio, on a log scale"
       >
         {STAGES.map((s, i) => (
           <div className="funnel__row" key={s.value}>
@@ -61,16 +56,23 @@ export function AugmentSlide() {
         ))}
         <p className="funnel__note mono">log scale</p>
       </div>
-      <Reveal i={4} className="panel rules">
-        <h3 className="panel__title">How the songs were chosen</h3>
-        <ol className="rules__list">
-          {RULES.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ol>
+      <Reveal i={4} className="panel chartpanel">
+        <h3 className="panel__title">What the crawl returned (songs)</h3>
+        <ChartBox label="Horizontal bars: 273,676 previews found, 17,675 with no preview, 5,250 with no ISRC match, 1,691 rate-limited, 498 failed">
+          {(ratio) => (
+            <Bars
+              data={crawlOutcome}
+              x="result"
+              series={[{ key: 'songs', color: 'var(--chart-1)' }]}
+              ratio={ratio}
+              horizontal
+            />
+          )}
+        </ChartBox>
         <p className="panel__text">
-          Audio previews are copyrighted: we keep them in a private store and never redistribute
-          them. Anyone can rebuild the set from the track IDs.
+          Coverage stays between about 74% and 96% for every release year and popularity level, so
+          the missing songs are not one kind of song. Previews are copyrighted: kept private, never
+          redistributed; the crawler rebuilds the set from track IDs.
         </p>
       </Reveal>
     </SlideFrame>
