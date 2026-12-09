@@ -69,6 +69,9 @@ def test_space_rate_endpoint_saves_one_file(monkeypatch):
         def __init__(self, token=None):
             pass
 
+        def create_repo(self, *a, **k):
+            saved["created"] = True
+
         def upload_file(self, path_or_fileobj, path_in_repo, repo_id, repo_type, commit_message):
             saved.update(path=path_in_repo, repo=repo_id, type=repo_type, body=json.loads(path_or_fileobj))
 

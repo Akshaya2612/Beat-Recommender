@@ -51,6 +51,7 @@ def save_ratings(payload: str) -> str:
     path = f"answers/{time.strftime('%Y%m%d-%H%M%S')}-{slug}-{uuid.uuid4().hex[:6]}.json"
     body = {"rater": rater, "test": clean_name(data.get("test", "live")) or "live",
             "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ratings": rows}
+    api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)   # first answer creates it
     api.upload_file(path_or_fileobj=json.dumps(body, ensure_ascii=False, indent=1).encode(),
                     path_in_repo=path, repo_id=repo, repo_type="dataset",
                     commit_message=f"listening answers from {rater}")
