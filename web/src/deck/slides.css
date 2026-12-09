@@ -3375,3 +3375,36 @@
 .ledger__row--analysis {
   --tone: var(--color-signal-teal);
 }
+
+/* ---------- Try it: QR code to the demo (last slide) ---------- */
+.tryqr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+}
+
+.tryqr__url {
+  color: var(--color-signal-teal);
+  font-size: clamp(14px, 2.2dvh, 18px);
+  text-decoration: none;
+}
+
+.tryqr__code {
+  padding: clamp(10px, 1.6dvh, 16px);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.tryqr__code img {
+  display: block;
+  width: clamp(180px, 42dvh, 380px);
+  height: auto;
+}
+
+@media (max-width: 700px) {
+  .tryqr {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
