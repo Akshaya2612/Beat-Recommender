@@ -1,7 +1,7 @@
 From 963d6544f3d36e90e11e8544943a3472196b7130 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 8 Dec 2026 22:51:13 -0800
-Subject: [PATCH 1/2] Deck: Methods as six risks and the check for each (with
+Subject: [PATCH 1/3] Deck: Methods as six risks and the check for each (with
  model findings), moved after The fix; text fixes
 
 - Methods: each method paired with the risk it checks and what it showed (same-artist 18% on unseen
@@ -561,7 +561,7 @@ index 82321ec..dadb246 100644
 From 7ae04f5003a52351705af6268d4b618da95a9a6b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 8 Dec 2026 23:28:21 -0800
-Subject: [PATCH 2/2] Deck: one story in two parts, a direct sound-alike test,
+Subject: [PATCH 2/3] Deck: one story in two parts, a direct sound-alike test,
  and a less obvious ending
 
 - Part 1 (can we measure "sounds alike"?): each data slide now says what it led to (exploratory findings
@@ -1544,6 +1544,397 @@ index dadb246..3a21cf2 100644
 +  energy1990s: 0.18,
 +  energy2010s: 0.01,
 +};
+-- 
+2.43.0
+
+
+From f8a78d7ba6c0a86fe741afc2ce9594656f37dfb2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 23:52:36 -0800
+Subject: [PATCH 3/3] Deck: fill in the direct test from the heard-alike run
+ (29,997 songs)
+
+- Slide 16: 'Sounding like a hit doesn't get you heard like one': popularity correlation 0.12 with
+  sound-alikes vs 0.06 for the same genre and decade; 88% of hits have 3+ of their 10 sound-alikes in the
+  bottom half of their year; three hits next to an unheard twin
+- Try it: 71% of a hit's closest-sounding same-artist songs aren't hits; a pop song's sound-alikes share
+  its decade 53% of the time but are pop only 26%
+- Our catalog: the ear isn't the limit, hits sit in a narrow band of sound
+- Conclusions: 'Sounding like a hit doesn't get you heard, not even next to your own hit'; sound carries
+  the decade; footnote cites Salganik, Dodds and Watts (2006) and Interiano et al. (2018)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/deck/heardAlikeText.ts      |   4 +-
+ web/src/deck/slides.css             |  29 +++++++
+ web/src/deck/slides/Closing.tsx     |   7 +-
+ web/src/deck/slides/Conclusions.tsx |  25 ++++--
+ web/src/deck/slides/Heard.tsx       |   3 +-
+ web/src/deck/slides/SoundAlike.tsx  |  34 ++++----
+ web/src/deck/stats.ts               | 128 +++++++++++++++++++++++++---
+ 7 files changed, 190 insertions(+), 40 deletions(-)
+
+diff --git a/web/src/deck/heardAlikeText.ts b/web/src/deck/heardAlikeText.ts
+index 3c7f438..8d3d8f0 100644
+--- a/web/src/deck/heardAlikeText.ts
++++ b/web/src/deck/heardAlikeText.ts
+@@ -10,8 +10,8 @@ export function heardAlikeVerdict(): { title: string; finding: string | null } {
+   const nums = `correlation ${spearman.sound.toFixed(2)} vs ${spearman.shelf.toFixed(2)} for the same genre and decade`;
+   if (spearman.sound < 0.15) {
+     return {
+-      title: 'Sounding alike doesn’t get you heard alike',
+-      finding: `Part 2: songs that sound alike are not heard alike (${nums}).`,
++      title: 'Sounding like a hit doesn’t get you heard like one',
++      finding: `${Math.round(heardAlike.hitsWith3BottomHalf * 100)}% of hits have 3+ of their 10 sound-alikes in the bottom half of their year (correlation ${spearman.sound.toFixed(2)}).`,
+     };
+   }
+   if (gap < 0.1) {
+diff --git a/web/src/deck/slides.css b/web/src/deck/slides.css
+index cc85d55..0d36f37 100644
+--- a/web/src/deck/slides.css
++++ b/web/src/deck/slides.css
+@@ -1600,3 +1600,32 @@
+   font-size: clamp(12px, 1.8dvh, 15px);
+   line-height: 1.4;
+ }
++
++.twins__list {
++  display: grid;
++  gap: 6px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++
++.twins__list li {
++  display: grid;
++  gap: 1px;
++}
++
++.twins__hit {
++  color: var(--color-paper);
++  font-size: clamp(12px, 1.7dvh, 14px);
++  font-weight: 510;
++}
++
++.twins__twin {
++  color: var(--color-fog);
++  font-size: clamp(11px, 1.5dvh, 13px);
++}
++
++.twins__twin b {
++  color: var(--color-signal-teal);
++  font-weight: 400;
++}
+diff --git a/web/src/deck/slides/Closing.tsx b/web/src/deck/slides/Closing.tsx
+index 1389258..0c607c5 100644
+--- a/web/src/deck/slides/Closing.tsx
++++ b/web/src/deck/slides/Closing.tsx
+@@ -18,15 +18,18 @@ const NOTES = [
+ ] as const;
+ 
+ const era = heardAlike.era;
++const sib = heardAlike.siblings;
+ const TRIES = [
+   [
+     'A hit you know',
+-    'Blank Space brings back Taylor Swift songs that only fans know. Same artist, same sound, not the same attention.',
++    sib
++      ? `Blank Space brings back Taylor Swift songs only fans know. Across the catalog, ${Math.round(sib.hitSiblingsNotHits * 100)}% of a hit’s closest-sounding songs by the same artist are not hits.`
++      : 'Blank Space brings back Taylor Swift songs that only fans know. Same artist, same sound, not the same attention.',
+   ],
+   [
+     'Pop from 1985, then pop from 2023',
+     era
+-      ? `The neighbours change decade with the song: ${Math.round(era.sameDecade.sound * 100)}% of a song’s sound-alikes come from its own decade (${Math.round(era.sameDecade.genreAnyDecade * 100)}% for random songs of its genre). Pop isn’t one sound; each decade is.`
++      ? `The neighbours change decade with the song. A pop song’s sound-alikes share its decade ${Math.round(era.popSameDecade * 100)}% of the time, but are pop only ${Math.round(era.popSameGenre * 100)}%. Pop isn’t a sound; each decade is.`
+       : 'The neighbours change decade with the song. Pop isn’t one sound; each decade is.',
+   ],
+   [
+diff --git a/web/src/deck/slides/Conclusions.tsx b/web/src/deck/slides/Conclusions.tsx
+index b1d4467..0b23740 100644
+--- a/web/src/deck/slides/Conclusions.tsx
++++ b/web/src/deck/slides/Conclusions.tsx
+@@ -1,16 +1,26 @@
+ import { heardAlikeVerdict } from '../heardAlikeText';
+ import { Reveal, SlideFrame } from '../SlideKit';
++import { heardAlike } from '../stats';
+ 
+ const found = heardAlikeVerdict().finding;
++const { siblings: sib, era } = heardAlike;
+ 
+ const COLUMNS: (readonly [string, readonly string[]])[] = [
+   [
+     'What we found',
+     [
+-      'Part 1: “sounds alike” is learnable from audio. Genre agreement 0.32 → 0.48 on unseen artists, and it survives a simulated phone.',
++      'Part 1: “sounds alike” is learnable from audio: genre agreement 0.32 → 0.48 on unseen artists.',
+       ...(found ? [found] : []),
+-      'There is a hit sound, but it is faint and it isn’t tempo. At the top everyone has it, so our better ear adds 0.01 AUC.',
+-      'The artist decides between hits (AUC 0.91 vs 0.72). Within an artist, the louder, more danceable songs are the ones heard.',
++      ...(sib
++        ? [
++            `Not even by the same artist: ${Math.round(sib.hitSiblingsNotHits * 100)}% of a hit’s closest-sounding siblings aren’t hits.`,
++          ]
++        : []),
++      ...(era
++        ? [
++            `Sound carries the decade: ${Math.round(era.sameDecade.sound * 100)}% of sound-alikes share it (${Math.round(era.sameDecade.genreAnyDecade * 100)}% by genre). Pop isn’t a sound; each decade is.`,
++          ]
++        : []),
+     ],
+   ],
+   [
+@@ -35,7 +45,7 @@ export function ConclusionsSlide() {
+   return (
+     <SlideFrame
+       kicker="Conclusions"
+-      title="Sounding like a hit gets you in the room. Once you’re in, it picks which of your songs, not which artist."
++      title="Sounding like a hit doesn’t get you heard, not even next to your own hit."
+       layout="stack"
+     >
+       <div className="columns">
+@@ -52,9 +62,10 @@ export function ConclusionsSlide() {
+       </div>
+       <Reveal i={5}>
+         <p className="panel__text mono hook__source">
+-          UW MSIS 510 coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept
+-          private, never redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not
+-          affiliated with Spotify, Deezer or Hugging Face.
++          Builds on Salganik, Dodds and Watts (2006) and Interiano et al. (2018). UW MSIS 510
++          coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept private, never
++          redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not affiliated with
++          Spotify, Deezer or Hugging Face.
+         </p>
+       </Reveal>
+     </SlideFrame>
+diff --git a/web/src/deck/slides/Heard.tsx b/web/src/deck/slides/Heard.tsx
+index 4ec88be..a53f33d 100644
+--- a/web/src/deck/slides/Heard.tsx
++++ b/web/src/deck/slides/Heard.tsx
+@@ -26,7 +26,8 @@ export function HeardSlide() {
+         </ChartBox>
+         <p className="panel__text">
+           0.50 is a coin flip. The audio embedding adds about 0.01; the artist’s popularity adds
+-          0.12.
++          0.12. The ear isn’t the limit: the same vectors find genre twice as well as Spotify’s
++          numbers. Hits just sit in a narrow band of sound.
+         </p>
+       </Reveal>
+       <Reveal i={4} className="panel chartpanel">
+diff --git a/web/src/deck/slides/SoundAlike.tsx b/web/src/deck/slides/SoundAlike.tsx
+index 14af1cc..6afb79f 100644
+--- a/web/src/deck/slides/SoundAlike.tsx
++++ b/web/src/deck/slides/SoundAlike.tsx
+@@ -1,7 +1,7 @@
+ import { m } from 'motion/react';
+ import { heardAlikeVerdict } from '../heardAlikeText';
+ import { Reveal, SlideFrame, Stat, useSlide } from '../SlideKit';
+-import { heardAlike } from '../stats';
++import { heardAlike, unheardTwins } from '../stats';
+ 
+ const pct = (v: number) => `${Math.round(v * 100)}%`;
+ const LINES = [
+@@ -97,7 +97,7 @@ export function SoundAlikeSlide() {
+     <SlideFrame
+       kicker="Part 2 · The direct test"
+       title={verdict.title}
+-      lede={`For ${h.pending ? 'each song' : `each of ${h.songs.toLocaleString('en-US')} songs`}, its 10 closest-sounding songs by other artists (Part 1’s model), against 10 random songs of the same genre and decade. Popularity is a song’s position among the same year’s songs.`}
++      lede={`For ${h.pending ? 'each song' : `each of ${h.songs.toLocaleString('en-US')} songs`}, its 10 closest-sounding songs by other artists (Part 1’s model), against 10 random songs of the same genre and decade. Popularity is a song’s position among the same year’s songs. Never the same artist, covers or remixes.`}
+     >
+       <Reveal i={3} className="panel chartpanel">
+         <h3 className="panel__title">
+@@ -122,25 +122,23 @@ export function SoundAlikeSlide() {
+             label="how closely a song’s popularity tracks its sound-alikes’, vs songs of its genre and decade (1 = exactly, 0 = not at all)"
+           />
+           <Stat
+-            value={h.pending ? dash : pct(h.hitNeighboursBottomHalf)}
+-            label="of a hit’s 10 sound-alikes sit in the bottom half of their own year"
++            value={h.pending ? dash : pct(h.hitsWith3BottomHalf)}
++            label="of hits have 3 or more of their 10 sound-alikes in the bottom half of their year"
+             tone="iris"
+           />
+-          <Stat
+-            value={
+-              h.pending
+-                ? dash
+-                : `${pct(h.hitNeighboursAreHits.sound)} vs ${pct(h.hitNeighboursAreHits.shelf)}`
+-            }
+-            label="of a hit’s sound-alikes are hits too, vs songs of its genre and decade (1 in 10 songs is a hit)"
+-            tone="lavender"
+-          />
+         </Reveal>
+-        <Reveal i={5} className="panel panel--note">
+-          <p className="panel__text">
+-            Neighbours never include the same artist, covers or remixes. Inside our catalog, the
+-            popular end of each era; the next slides ask why, and whether it holds for all songs.
+-          </p>
++        <Reveal i={5} className="panel twins">
++          <h3 className="panel__title">Hits and an unheard twin</h3>
++          <ul className="twins__list">
++            {unheardTwins.map((t) => (
++              <li key={t.hit}>
++                <span className="twins__hit">{t.hit}</span>
++                <span className="twins__twin">
++                  sounds like {t.twin} <b>· bottom {Math.round(t.pop * 100)}% of its year</b>
++                </span>
++              </li>
++            ))}
++          </ul>
+         </Reveal>
+       </div>
+     </SlideFrame>
+diff --git a/web/src/deck/stats.ts b/web/src/deck/stats.ts
+index 3a21cf2..2cd3822 100644
+--- a/web/src/deck/stats.ts
++++ b/web/src/deck/stats.ts
+@@ -251,7 +251,7 @@ export const genreAgreementBy = { hipHop: 0.648, latin: 0.639, christian: 0.223,
+  * The direct test (Beat-Recommender notebooks/heard_alike.ipynb, run on the demo's model files): for each song,
+  * its 10 closest-sounding songs by other artists vs 10 random songs of the same genre and decade. Popularity is
+  * a song's position among the catalog's songs of the same year (0 to 1). A hit is the top 10% of its decade.
+- * `pending: true` until the notebook has been run: replace this whole block with the one it prints.
++ * Run of 2026-12-08 on 29,997 random catalog songs (the notebook's last cell prints this block).
+  */
+ export interface HeardAlike {
+   pending: boolean;
+@@ -278,15 +278,103 @@ export interface HeardAlike {
+ }
+ 
+ export const heardAlike: HeardAlike = {
+-  pending: true,
+-  songs: 0,
+-  hits: 0,
+-  spearman: { sound: 0, shelf: 0, random: 0 },
+-  spearmanCi: { sound: [0, 0], shelf: [0, 0] },
+-  hitNeighboursAreHits: { sound: 0, shelf: 0, random: 0 },
+-  hitNeighboursBottomHalf: 0,
+-  hitsWith3BottomHalf: 0,
+-  curve: [],
++  pending: false,
++  songs: 29997,
++  hits: 3151,
++  spearman: {
++    sound: 0.123,
++    shelf: 0.064,
++    random: -0.003,
++  },
++  spearmanCi: {
++    sound: [0.112, 0.133],
++    shelf: [0.053, 0.076],
++  },
++  hitNeighboursAreHits: {
++    sound: 0.141,
++    shelf: 0.119,
++    random: 0.105,
++  },
++  hitNeighboursBottomHalf: 0.452,
++  hitsWith3BottomHalf: 0.875,
++  era: {
++    sameDecade: {
++      sound: 0.569,
++      genreAnyDecade: 0.309,
++      random: 0.263,
++    },
++    popSameDecade: 0.528,
++    popSameGenre: 0.265,
++    popSongs: 2861,
++  },
++  siblings: {
++    songs: 22496,
++    spearmanSound: 0.241,
++    spearmanRandom: 0.176,
++    hitSiblingsNotHits: 0.712,
++  },
++  curve: [
++    {
++      bin: '0-10%',
++      sound: 0.49,
++      shelf: 0.491,
++      random: 0.502,
++    },
++    {
++      bin: '10-20%',
++      sound: 0.49,
++      shelf: 0.493,
++      random: 0.5,
++    },
++    {
++      bin: '20-30%',
++      sound: 0.49,
++      shelf: 0.494,
++      random: 0.501,
++    },
++    {
++      bin: '30-40%',
++      sound: 0.498,
++      shelf: 0.497,
++      random: 0.501,
++    },
++    {
++      bin: '40-50%',
++      sound: 0.495,
++      shelf: 0.497,
++      random: 0.499,
++    },
++    {
++      bin: '50-60%',
++      sound: 0.501,
++      shelf: 0.494,
++      random: 0.499,
++    },
++    {
++      bin: '60-70%',
++      sound: 0.506,
++      shelf: 0.501,
++      random: 0.498,
++    },
++    {
++      bin: '70-80%',
++      sound: 0.514,
++      shelf: 0.504,
++      random: 0.502,
++    },
++    {
++      bin: '80-90%',
++      sound: 0.522,
++      shelf: 0.507,
++      random: 0.5,
++    },
++    {
++      bin: '90-100%',
++      sound: 0.538,
++      shelf: 0.517,
++      random: 0.5,
++    },
++  ],
+ };
+ 
+ /**
+@@ -310,3 +398,23 @@ export const hitSoundShift = {
+   energy1990s: 0.18,
+   energy2010s: 0.01,
+ };
++
++/**
++ * Hits next to their least-played sound-alike by another artist (heard_alike.ipynb section 9): popularity is the
++ * sound-alike's position among our catalog's songs of the same year. Listen before using one on stage.
++ */
++export const unheardTwins = [
++  {
++    hit: 'Nonsense · Sabrina Carpenter',
++    twin: 'You Know. · Evan and Eris',
++    similarity: 0.82,
++    pop: 0.03,
++  },
++  { hit: 'Kill Bill · SZA', twin: 'Magic or Medicine · Hope Tala', similarity: 0.67, pop: 0.07 },
++  {
++    hit: 'Flowers · Miley Cyrus',
++    twin: 'Barely on My Mind · The Regrettes',
++    similarity: 0.64,
++    pop: 0.07,
++  },
++];
 -- 
 2.43.0
 
