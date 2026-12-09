@@ -4,7 +4,7 @@ const COLUMNS = [
   [
     'What we found',
     [
-      'Sounding alike is learnable from audio alone: genre agreement 0.22 → 0.48 on artists the model never heard, and it survives a phone mic.',
+      'Sounding alike is learnable from audio alone: genre agreement 0.22 → 0.48 on artists the model never heard, and it holds up under simulated phone sound.',
       'Sound predicts hits only modestly (AUC 0.72 across all songs) and the artist far better (0.91); among popular songs, our audio adds 0.01 and the artist 0.12.',
       'Our first model was right for the wrong reason. Trying to break our own model was the most useful test.',
     ],
@@ -46,6 +46,13 @@ export function ConclusionsSlide() {
           </Reveal>
         ))}
       </div>
+      <Reveal i={5}>
+        <p className="panel__text mono hook__source">
+          UW MSIS 510 coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept
+          private, never redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not
+          affiliated with Spotify, Deezer or Hugging Face.
+        </p>
+      </Reveal>
     </SlideFrame>
   );
 }

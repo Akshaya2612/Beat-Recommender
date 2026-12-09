@@ -28,7 +28,8 @@ const NODES: Node[] = [
     icon: 'container',
     name: 'Crawler',
     where: 'Azure Container Instances',
-    note: 'ISRC to Deezer preview',
+    note: '298,790 songs: ISRC → 30-s Deezer preview',
+    io: '273,676 previews',
     azure: true,
     spoke: true,
   },
@@ -36,8 +37,9 @@ const NODES: Node[] = [
     id: 'embed',
     icon: 'chip',
     name: 'Embedding job',
-    where: 'Modal GPU',
-    note: 'MERT vectors per slice',
+    where: 'Modal L4 GPUs',
+    note: 'MERT: 3 slices + mean per song',
+    io: '1.09M vectors',
     spoke: true,
   },
   {
@@ -45,7 +47,8 @@ const NODES: Node[] = [
     icon: 'network',
     name: 'Training',
     where: 'Colab T4',
-    note: 'head, index, evaluation',
+    note: 'contrastive head, index, evaluation',
+    io: 'model + results',
     spoke: true,
   },
   {
@@ -53,7 +56,8 @@ const NODES: Node[] = [
     icon: 'app',
     name: 'Demo app',
     where: 'Hugging Face Space',
-    note: 'ZeroGPU, Gradio /search',
+    note: 'ZeroGPU, song recognition (AudD)',
+    io: 'model files',
     spoke: true,
   },
   {
@@ -68,13 +72,14 @@ const NODES: Node[] = [
 export function ArchitectureSlide() {
   return (
     <SlideFrame
-      kicker="Architecture"
+      kicker="Collecting our own data"
       title={
         <>
-          One <span className="azure">Azure</span> storage account at the center of everything
+          A pipeline we built: one <span className="azure">Azure</span> storage account at the
+          centre
         </>
       }
-      lede="Each stage runs wherever it is cheapest or free, and reads and writes the same blobs, all keyed by Spotify track_id."
+      lede="Each stage runs where it is cheapest or free, reads and writes the same storage keyed by Spotify track_id, and resumes on its own after a crash. Per 100,000 songs: about 5 hours and under $1 to crawl, about 1 hour of GPU to embed."
       layout="stack"
     >
       <div className="arch">
@@ -112,10 +117,10 @@ export function ArchitectureSlide() {
           <span className="arch__where mono">Azure Blob Storage · container deezer</span>
           <div className="arch__files mono">
             <span>previews/</span>
-            <span>manifest.parquet</span>
-            <span>embeddings/</span>
-            <span>models/</span>
-            <span>results/</span>
+            <span>merged/ manifest + MERT</span>
+            <span>embeddings/ noisy copies</span>
+            <span>bpm/</span>
+            <span>curated/ model + results</span>
           </div>
         </Reveal>
       </div>
