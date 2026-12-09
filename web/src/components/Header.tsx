@@ -1,5 +1,5 @@
 import { REPO_URL } from '../config';
-import { PRESENTATION_PATH, route } from '../router';
+import { PRESENTATION_PATH, USE_PATH, route } from '../router';
 import { LogoMark } from './icons';
 import './Header.css';
 
@@ -27,6 +27,9 @@ export function Header({ spotify }: HeaderProps) {
         ) : null}
         <a className="header__link" href={PRESENTATION_PATH} onClick={route}>
           Presentation
+        </a>
+        <a className="header__link" href={USE_PATH} onClick={route}>
+          Use of this project
         </a>
         <a className="header__link" href={REPO_URL} target="_blank" rel="noreferrer">
           GitHub

@@ -68,6 +68,34 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M7 9h10M7 13h10M7 17h6" />
     </>
   ),
+  // Two waves: "sounds like"
+  waves: (
+    <>
+      <path d="M2 9c2-4 4-4 6 0s4 4 6 0 4-4 6 0" />
+      <path d="M2 16c2-4 4-4 6 0s4 4 6 0 4-4 6 0" />
+    </>
+  ),
+  trend: (
+    <>
+      <path d="M3 20h18" />
+      <path d="M4 16l5-5 4 3 7-8" />
+      <path d="M15 6h5v5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      <path d="M12 15v2" />
+    </>
+  ),
+  code: (
+    <>
+      <path d="M8 7l-5 5 5 5" />
+      <path d="M16 7l5 5-5 5" />
+      <path d="M13.5 5l-3 14" />
+    </>
+  ),
   key: (
     <>
       <rect x="5" y="10" width="14" height="10" rx="2" />
@@ -95,4 +123,9 @@ export function Icon({ name, size = 28 }: { name: IconName; size?: number }) {
       {PATHS[name]}
     </svg>
   );
+}
+
+/** The bare paths, for drawing an icon inside a larger SVG. */
+export function IconPaths({ name }: { name: IconName }) {
+  return <>{PATHS[name]}</>;
 }

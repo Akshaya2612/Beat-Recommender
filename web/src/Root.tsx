@@ -1,7 +1,8 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { App } from './App';
-import { inPresentation } from './router';
+import { UsePage } from './components/UsePage';
+import { currentPage, inPresentation } from './router';
 
 // The presentation (and the chart library it needs) is only downloaded when it is opened.
 const loadDeck = () => import('./deck/Deck');
@@ -32,12 +33,13 @@ function subscribe(onChange: () => void) {
 
 /** Path routing: the demo is the default, `/presentation` opens the slide deck. */
 export function Root() {
-  const presentation = useSyncExternalStore(subscribe, inPresentation);
-  return presentation ? (
-    <Suspense fallback={null}>
-      <Deck />
-    </Suspense>
-  ) : (
-    <App />
-  );
+  const page = useSyncExternalStore(subscribe, currentPage);
+  if (page === 'presentation') {
+    return (
+      <Suspense fallback={null}>
+        <Deck />
+      </Suspense>
+    );
+  }
+  return page === 'use' ? <UsePage /> : <App />;
 }

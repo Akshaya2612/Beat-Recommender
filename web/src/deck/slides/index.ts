@@ -1,37 +1,44 @@
 import type { ComponentType } from 'react';
 import { ArchitectureSlide } from './Architecture';
 import { AugmentSlide } from './Augment';
+import { AzureSlide } from './Azure';
 import { CeilingSlide } from './Ceiling';
-import { TrySlide } from './Closing';
 import { ConclusionsSlide } from './Conclusions';
+import { CopyrightSlide } from './Copyright';
+import { CrawlSlide } from './Crawl';
 import { DataSlide } from './Data';
-import { ExploreSlide } from './Explore';
+import { EdaArtistsSlide, EdaGenreSlide, EdaWordsSlide, EdaYearsSlide } from './Eda';
 import { FixSlide } from './Fix';
-import { GoalSlide } from './Goal';
 import { HeardSlide } from './Heard';
-import { HookSlide } from './Hook';
 import { MertSlide } from './Mert';
 import { MethodsSlide } from './Methods';
 import { ModelSlide } from './Model';
 import { ObstaclesSlide } from './Obstacles';
 import { PopulationSlide } from './Population';
-import { ProcessSlide } from './Process';
+import { PopularitySlide } from './Popularity';
+import { QuestionsSlide } from './Questions';
 import { ResultsSlide } from './Results';
 import { TitleSlide } from './Title';
 
 /**
- * "Sound alike, heard alike?" (about 15 minutes, 19 slides). Azure, Crawler, Enrich, Structure and Closing
- * are kept as files but left out of the talk; their key facts moved into Augment, Methods, Obstacles and the Conclusions footnote.
+ * The talk: Santi's opening (goal, data, Azure, copyright, crawl), the merged exploratory analysis,
+ * then Akshaya's collection, model and results slides. Rights and credits live on /use-of-this-project.
+ * Slides left out of the talk stay in this folder as files.
  */
 export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
-  { id: 'title', title: 'Sound alike, heard alike?', Slide: TitleSlide },
-  { id: 'hook', title: 'Why we asked', Slide: HookSlide },
-  { id: 'goal', title: 'The question', Slide: GoalSlide },
-  { id: 'process', title: 'The process', Slide: ProcessSlide },
-  { id: 'data', title: 'The data', Slide: DataSlide },
-  { id: 'explore', title: 'Exploratory analysis', Slide: ExploreSlide },
+  { id: 'title', title: 'Beat Recommender', Slide: TitleSlide },
+  { id: 'questions', title: 'Two questions', Slide: QuestionsSlide },
+  { id: 'data', title: 'Embeat', Slide: DataSlide },
+  { id: 'augment', title: 'Augmenting the data', Slide: AugmentSlide },
+  { id: 'azure', title: 'Azure', Slide: AzureSlide },
+  { id: 'copyright', title: 'Copyright and the crawl', Slide: CopyrightSlide },
+  { id: 'crawl', title: 'The crawl in numbers', Slide: CrawlSlide },
+  { id: 'popularity', title: 'Popularity', Slide: PopularitySlide },
+  { id: 'eda-years', title: 'Songs through the years', Slide: EdaYearsSlide },
+  { id: 'eda-genre', title: 'Genre and hits', Slide: EdaGenreSlide },
+  { id: 'eda-artists', title: 'Who owns the hits', Slide: EdaArtistsSlide },
+  { id: 'eda-words', title: 'Words in hits', Slide: EdaWordsSlide },
   { id: 'ceiling', title: 'What metadata can do', Slide: CeilingSlide },
-  { id: 'augment', title: 'Our own dataset', Slide: AugmentSlide },
   { id: 'architecture', title: 'Collecting our own data', Slide: ArchitectureSlide },
   { id: 'mert', title: 'Turning sound into numbers', Slide: MertSlide },
   { id: 'model', title: 'How it hears', Slide: ModelSlide },
@@ -39,7 +46,6 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
   { id: 'fix', title: 'The fix', Slide: FixSlide },
   { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
   { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
-  { id: 'try', title: 'Live demo', Slide: TrySlide },
   { id: 'methods', title: 'Methods', Slide: MethodsSlide },
   { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },

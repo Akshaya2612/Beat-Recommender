@@ -4,8 +4,16 @@ import type { MouseEvent } from 'react';
 export const HOME_PATH = import.meta.env.BASE_URL;
 export const PRESENTATION_PATH = `${HOME_PATH}presentation`;
 
-export const inPresentation = () =>
-  window.location.pathname.replace(/\/$/, '') === PRESENTATION_PATH;
+export const USE_PATH = `${HOME_PATH}use-of-this-project`;
+
+const here = () => window.location.pathname.replace(/\/$/, '');
+export const inPresentation = () => here() === PRESENTATION_PATH;
+export const inUse = () => here() === USE_PATH;
+
+/** Which page the address bar points at. */
+export type Page = 'home' | 'presentation' | 'use';
+export const currentPage = (): Page =>
+  inPresentation() ? 'presentation' : inUse() ? 'use' : 'home';
 
 export function go(path: string) {
   window.history.pushState(null, '', path);

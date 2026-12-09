@@ -81,6 +81,48 @@ export function SlideFrame({ kicker, title, lede, children, layout = 'split' }: 
 }
 
 /**
+ * For slides with little on them: the headline and the content sit together in the middle of
+ * the screen, the way the "Try it" slide does, instead of the content floating far below the title.
+ */
+export function CenterFrame({
+  kicker,
+  title,
+  lede,
+  children,
+  wide,
+}: {
+  kicker: string;
+  title: ReactNode;
+  lede?: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const { number } = useSlide();
+  return (
+    <div className="slide__inner try try--center">
+      <div className={`try__block center ${wide ? 'center--wide' : ''}`}>
+        <div className="center__head">
+          <Reveal>
+            <p className="slide__kicker mono">
+              {String(number).padStart(2, '0')} · {kicker}
+            </p>
+          </Reveal>
+          <Reveal i={1}>
+            <h2 className="slide__title">{title}</h2>
+          </Reveal>
+          {lede ? (
+            <Reveal i={2}>
+              <p className="slide__lede">{lede}</p>
+            </Reveal>
+          ) : null}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Gives a chart exactly the room it has: it measures its box and passes the aspect ratio down.
  * The chart is remounted on every visit so its entrance animation plays each time.
  */

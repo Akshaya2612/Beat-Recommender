@@ -46,13 +46,6 @@ export function ConclusionsSlide() {
           </Reveal>
         ))}
       </div>
-      <Reveal i={5}>
-        <p className="panel__text mono hook__source">
-          UW MSIS 510 coursework, non-commercial. Data: Embeat (CC BY-NC), Deezer previews (kept
-          private, never redistributed), GigaMIDI, Lakh MIDI, Genius. Models: MERT, CLAP. Not
-          affiliated with Spotify, Deezer or Hugging Face.
-        </p>
-      </Reveal>
     </SlideFrame>
   );
 }
