@@ -38,7 +38,11 @@ old = pl.DataFrame({"track_id": ["c00001", "c00002"], "track_name": ["Song 1", "
                     "artist_genres": ["rock", "pop"], "release_year": [2001, 2002], "popularity": [0.6, 0.7], "tempo": [120.0, 128.0],
                     **{f: [0.5, 0.5] for f in nf}, "batch": [1, 1], "status": ["done", "done"]})
 A = out / "azure" / "embeddings" / "mert"; A.mkdir(parents=True, exist_ok=True)
-old.write_parquet(out / "azure" / "manifest.parquet")                      # crawl of batch 5 not finished yet
+old.write_parquet(out / "azure" / "manifest.parquet")
+(out / "azure" / "merged").mkdir(parents=True, exist_ok=True)
+pl.DataFrame({"track_id": [f"c{i:05d}" for i in range(N)],
+              "artist_genres": [("sleep, white noise" if i % 50 == 0 else "pop") for i in range(N)]}).write_parquet(
+    out / "azure" / "merged" / "manifest.parquet")                      # crawl of batch 5 not finished yet
 (out / "azure" / "share").mkdir(parents=True, exist_ok=True)
 pl.concat([old, new]).drop("status").write_parquet(out / "azure" / "share" / "tracks.parquet")
 done = [i for i in range(M) if i % 25]

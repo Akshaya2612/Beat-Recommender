@@ -139,6 +139,20 @@ else:
             dest.write_bytes(cc.download_blob(name).readall())
         return pl.read_parquet(dest)
 
+# Functional audio in the catalog (white noise, sleep sounds...) can be "hits" too; flag it from the merged manifest's
+# artist genres and titles so it is neither counted as a hit nor used as a neighbour.
+if TEST_DATA:
+    mm = pl.read_parquet(AZ / "merged" / "manifest.parquet")
+else:
+    (DATA / "merged_manifest.parquet").write_bytes(cc.download_blob("merged/manifest.parquet").readall())
+    mm = pl.read_parquet(DATA / "merged_manifest.parquet")
+mm = mm.select([c for c in ["track_id", "artist_genres"] if c in mm.columns]).to_pandas()
+g = cat[["track_id", "name"]].merge(mm, on="track_id", how="left")
+cat["functional"] = (g["artist_genres"].fillna("").astype(str).str.contains(FUNCTIONAL_GENRES, case=False, regex=True)
+                     | g["name"].astype(str).str.contains(FUNCTIONAL_TITLES, case=False, regex=True)).to_numpy()
+print(f"catalog functional audio: {cat.functional.sum():,} songs ({cat.functional.mean():.1%}), "
+      f"{(cat.functional & cat.hit).sum():,} of them 'hits' (left out below)")
+
 if "batch" not in sel.columns:
     sel = sel.with_columns(pl.lit(1).alias("batch"))
 print("crawler selection:", sel.group_by("batch").len().sort("batch").rows(), "| finished crawls in the manifest:",
@@ -170,24 +184,24 @@ print(f"batch {batch}: {len(new):,} songs with a MERT vector | years {int(new.re
       f"| popularity median {new.popularity.median():.2f} (catalog median {cat.popularity.median():.2f}) | functional audio {new.functional.mean():.1%}")'''),
     md("""## 3. Who sounds like whom
 
-For every song: its K closest catalog songs by cosine similarity of the style vectors, **other artists only**
-(and never the song itself). We count how many of those K are hits. For comparison we do the same for 3,000 random
+For every song: its K closest catalog songs by cosine similarity of the style vectors, **other artists only**,
+never the song itself, and never functional audio (white noise, sleep sounds). We count how many of those K are hits. For comparison we do the same for 3,000 random
 catalog songs that are not hits and 3,000 catalog hits. If sound decided popularity, unpopular songs would mostly
 sound like other unpopular songs, and their neighbours would rarely be hits."""),
     code('''def neighbours(Q, q_artist, self_idx=None, k=K, batch=512):
     """Top-k catalog rows by cosine similarity, skipping the query's own artist (and its own row)."""
-    art = cat["artist_key"].to_numpy()
+    art = cat["artist_key"].to_numpy(); func = cat["functional"].to_numpy()
     idx_out = np.zeros((len(Q), k), dtype=np.int64); sim_out = np.zeros((len(Q), k), dtype=np.float32)
     for s in range(0, len(Q), batch):
         S = Q[s:s + batch] @ STYLE.T
-        cand = np.argpartition(-S, k + 60, axis=1)[:, :k + 60]                 # spare room for same-artist rows
+        cand = np.argpartition(-S, k + 200, axis=1)[:, :k + 200]               # spare room for skipped rows
         for r in range(len(cand)):
             c = cand[r][np.argsort(-S[r, cand[r]])]
-            keep = c[(art[c] != q_artist[s + r]) & (c != (self_idx[s + r] if self_idx is not None else -1))][:k]
+            keep = c[(art[c] != q_artist[s + r]) & ~func[c] & (c != (self_idx[s + r] if self_idx is not None else -1))][:k]
             idx_out[s + r, :len(keep)] = keep; sim_out[s + r, :len(keep)] = S[r, keep]
     return idx_out, sim_out
 
-HIT = cat["hit"].to_numpy()
+HIT = (cat["hit"] & ~cat["functional"]).to_numpy()
 nb_new, sim_new = neighbours(Z_new, new["artist_key"].to_numpy())
 new["hits_in_top10"] = HIT[nb_new].sum(1)
 new["top10_similarity"] = sim_new.mean(1)
@@ -200,12 +214,13 @@ def sample_catalog(mask, n=3000):
 
 groups = {
     "unpopular songs (new batch)": new.loc[~new.functional, "hits_in_top10"].to_numpy(),
-    "catalog songs that are not hits": sample_catalog(~HIT),
+    "catalog songs that are not hits": sample_catalog(~HIT & ~cat["functional"].to_numpy()),
     "catalog hits": sample_catalog(HIT),
 }
 summary = pd.DataFrame({g: {"songs": len(v), "mean hits in top 10": v.mean(), f"share with >= {GEM_MIN_HITS} hits": (v >= GEM_MIN_HITS).mean()}
                         for g, v in groups.items()}).T
-print(f"base rate: {HIT.mean():.1%} of catalog songs are hits, so a random top 10 holds about {10 * HIT.mean():.1f}")
+base = HIT[~cat["functional"].to_numpy()].mean()
+print(f"base rate: {base:.1%} of catalog songs (music only) are hits, so a random top 10 holds about {10 * base:.1f}")
 summary.round(3)'''),
     code('''fig, ax = plt.subplots(figsize=(8, 4))
 bins = np.arange(K + 2) - 0.5
