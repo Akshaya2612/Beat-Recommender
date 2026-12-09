@@ -9,6 +9,7 @@ import { CrawlSlide } from './Crawl';
 import { DataSlide } from './Data';
 import { EdaArtistsSlide, EdaGenreSlide, EdaWordsSlide, EdaYearsSlide } from './Eda';
 import { FixSlide } from './Fix';
+import { GemsSlide } from './Gems';
 import { HeardSlide } from './Heard';
 import { MertSlide } from './Mert';
 import { MethodsSlide } from './Methods';
@@ -46,6 +47,7 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
   { id: 'fix', title: 'The fix', Slide: FixSlide },
   { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
   { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
+  { id: 'ear', title: 'Is it just our ear?', Slide: GemsSlide },
   { id: 'methods', title: 'Methods', Slide: MethodsSlide },
   { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },

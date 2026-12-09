@@ -38,6 +38,19 @@ const GROUPS = [
     ],
   ],
   [
+    'Analysis',
+    [
+      [
+        'Hidden gems that were covers',
+        'Our best bottom-of-the-charts matches were covers of hits. A cover sounding like the original proves nothing, so we dropped the result',
+      ],
+      [
+        'White noise counted as a hit',
+        'Sleep and white-noise tracks are popular and sound alike: flagged by genre and title, left out of the hit analysis',
+      ],
+    ],
+  ],
+  [
     'Demo',
     [
       ['Song recognition favours popular songs', 'Unknown songs fall back to matching by sound'],

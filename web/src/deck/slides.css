@@ -3296,3 +3296,82 @@
   align-content: start;
   padding-top: clamp(16px, 4dvh, 40px);
 }
+
+/* ---------- Is it just our ear? (the Blank Space pair) ---------- */
+.pair {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(8px, 1.6dvh, 14px);
+}
+
+.pair__songs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vw, 16px);
+  min-height: 0;
+}
+
+.pair__song {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: clamp(10px, 2dvh, 18px);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--inset-border);
+  --tone: var(--color-fog);
+}
+
+.pair__song--hit {
+  --tone: var(--color-acid-lime);
+}
+
+.pair__label {
+  color: var(--color-fog);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pair__title {
+  color: var(--color-paper);
+  font-size: clamp(15px, 2.6dvh, 22px);
+  font-weight: 560;
+  line-height: 1.15;
+}
+
+.pair__meta {
+  color: var(--color-fog);
+  font-size: clamp(11px, 1.6dvh, 13px);
+}
+
+.pair__pop {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--color-fog);
+  font-size: 12px;
+}
+
+.pair__num {
+  color: var(--tone);
+  font-size: clamp(30px, 6dvh, 52px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pair__badge {
+  color: var(--tone);
+  font-size: 11px;
+}
+
+.pair__link {
+  color: var(--color-signal-teal);
+  font-size: clamp(11px, 1.6dvh, 13px);
+  text-align: center;
+}
+
+.ledger__row--analysis {
+  --tone: var(--color-signal-teal);
+}
