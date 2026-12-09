@@ -37,7 +37,7 @@ export function About() {
           <h3>How it matches</h3>
           <p>
             Audio embeddings from MERT and CLAP turn your clip into numbers. We look for the nearest
-            songs among about 94,000 tracks, mixing overall style with rhythmic groove.
+            songs among about 94,000 tracks, then lets tempo re-rank the closest ones with the slider.
           </p>
         </m.div>
         <m.div variants={rise}>

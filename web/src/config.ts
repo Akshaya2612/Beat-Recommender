@@ -11,8 +11,9 @@ export const SEARCH_ENABLED = import.meta.env.VITE_SEARCH_ENABLED === 'true';
 export const MIN_CLIP_SECONDS = 4;
 export const MAX_CLIP_SECONDS = 30;
 
-/** Style (0) to groove (1) mix sent to the model. */
-export const DEFAULT_GROOVE = 0.5;
+/** How strongly tempo re-ranks the closest-sounding songs: 0 = sound only, TEMPO_MAX = tempo decides. */
+export const DEFAULT_TEMPO = 0.15;
+export const TEMPO_MAX = 0.4;
 
 /** Optional. Without it the "Add to Spotify" button falls back to a plain link. */
 export const SPOTIFY_CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID?.trim() ?? '';

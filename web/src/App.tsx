@@ -5,7 +5,7 @@ import { Header } from './components/Header';
 import { Landing } from './components/Landing';
 import { PlayerDock } from './components/PlayerDock';
 import { Results } from './components/Results';
-import { DEFAULT_GROOVE } from './config';
+import { DEFAULT_TEMPO } from './config';
 import { useRecorder } from './hooks/useRecorder';
 import { useSearch } from './hooks/useSearch';
 import { useSpotify } from './hooks/useSpotify';
@@ -17,7 +17,7 @@ import './App.css';
 
 export function App() {
   const [clip, setClip] = useState<Clip | null>(null);
-  const [groove, setGroove] = useState(DEFAULT_GROOVE);
+  const [groove, setGroove] = useState(DEFAULT_TEMPO);
   const search = useSearch();
   const spotify = useSpotify();
   const player = useSpotifyPlayer();

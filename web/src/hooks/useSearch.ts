@@ -38,11 +38,11 @@ export function useSearch() {
   const [state, dispatch] = useReducer(reducer, undefined, init);
   const requestId = useRef(0);
 
-  const run = useCallback(async (clip: Clip, grooveWeight: number) => {
+  const run = useCallback(async (clip: Clip, tempoWeight: number) => {
     const id = ++requestId.current;
     dispatch({ type: 'start' });
     try {
-      const result = await searchSimilar(clip, grooveWeight);
+      const result = await searchSimilar(clip, tempoWeight);
       if (id === requestId.current) dispatch({ type: 'success', result });
     } catch (error) {
       if (id === requestId.current)
