@@ -1,0 +1,1549 @@
+From 963d6544f3d36e90e11e8544943a3472196b7130 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 22:51:13 -0800
+Subject: [PATCH 1/2] Deck: Methods as six risks and the check for each (with
+ model findings), moved after The fix; text fixes
+
+- Methods: each method paired with the risk it checks and what it showed (same-artist 18% on unseen
+  artists, training curves of the tempo shortcut, phone-clip median rank #4,346 -> #1, sound vs audience
+  genres, tempo vs MIDI, hit AUCs)
+- Conclusions: genre agreement 0.32 -> 0.48, as on the other slides
+- The question: song recognition is AudD (like Shazam)
+- How it works / Try it: the demo shows BPM, not popularity
+- The shortcut: the partner bar is for songs that have a degraded copy
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/deck/slides.css             | 123 ++++++++++++---
+ web/src/deck/slides/Closing.tsx     |   5 +-
+ web/src/deck/slides/Conclusions.tsx |   2 +-
+ web/src/deck/slides/Goal.tsx        |   4 +-
+ web/src/deck/slides/Methods.tsx     | 228 ++++++++++++++++++++--------
+ web/src/deck/slides/Model.tsx       |   2 +-
+ web/src/deck/slides/Results.tsx     |   6 +-
+ web/src/deck/slides/index.ts        |   2 +-
+ web/src/deck/stats.ts               |  36 +++++
+ 9 files changed, 308 insertions(+), 100 deletions(-)
+
+diff --git a/web/src/deck/slides.css b/web/src/deck/slides.css
+index 180dd87..dc32056 100644
+--- a/web/src/deck/slides.css
++++ b/web/src/deck/slides.css
+@@ -1384,44 +1384,119 @@
+   font-size: clamp(11px, 1.5dvh, 12px);
+ }
+ 
+-/* ---------- Methods ---------- */
++/* ---------- Methods: six risks, the method that checked each, and what it showed ---------- */
+ .methods {
+-  overflow: auto;
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  grid-auto-rows: minmax(0, 1fr);
++  gap: clamp(8px, 1.6dvh, 16px) clamp(10px, 1.4vw, 18px);
++  height: 100%;
++  max-height: 560px;
++  align-self: center;
+ }
+ 
+-.methods__table {
+-  width: 100%;
+-  border-collapse: collapse;
+-  color: var(--color-fog);
+-  font-size: clamp(11px, 1.55dvh, 14px);
+-  line-height: 1.3;
++.methods__card {
++  --tone: var(--color-signal-teal);
++  display: grid;
++  grid-template-rows: auto auto minmax(0, 1fr) auto;
++  gap: clamp(3px, 0.7dvh, 8px);
++  min-height: 0;
++  padding: clamp(10px, 1.7dvh, 18px);
++  border-radius: var(--radius-lg);
++  background: var(--color-carbon);
++  box-shadow: var(--inset-border);
++  border-top: 2px solid var(--tone);
+ }
+ 
+-.methods__table th {
+-  padding: 0 12px 8px 0;
+-  color: var(--color-ash);
+-  font-size: clamp(10px, 1.5dvh, 12px);
+-  font-weight: 510;
+-  letter-spacing: 0.06em;
+-  text-align: left;
+-  text-transform: uppercase;
++.methods__card--lavender {
++  --tone: #a98bff;
+ }
+ 
+-.methods__table td {
+-  padding: clamp(3px, 0.7dvh, 8px) 12px clamp(3px, 0.7dvh, 8px) 0;
+-  border-top: 1px solid rgb(255 255 255 / 8%);
+-  vertical-align: top;
++.methods__card--iris {
++  --tone: #8b8dff;
++}
++
++.methods__card--lime {
++  --tone: var(--color-acid-lime);
++}
++
++.methods__card--fog {
++  --tone: var(--color-mist);
++}
++
++.methods__card--coral {
++  --tone: var(--color-coral-red);
++}
++
++.methods__trap {
++  color: var(--tone);
++  font-size: clamp(10px, 1.45dvh, 12px);
++  letter-spacing: 0.04em;
++  text-transform: uppercase;
+ }
+ 
+ .methods__method {
+-  width: 26%;
+   color: var(--color-paper);
++  font-size: clamp(12px, 1.8dvh, 15px);
+   font-weight: 510;
++  line-height: 1.3;
+ }
+ 
+-.methods__result {
+-  width: 30%;
+-  color: var(--color-signal-teal);
++.methods__value {
++  align-self: center;
++  color: var(--tone);
++  font-size: clamp(22px, min(3.4vw, 5dvh), 40px);
++  letter-spacing: -0.03em;
++  line-height: 1;
++}
++
++.methods__caption {
++  color: var(--color-fog);
++  font-size: clamp(11px, 1.5dvh, 13px);
++  line-height: 1.35;
++}
++
++.methods__curvebox {
++  display: grid;
++  grid-template-rows: minmax(0, 1fr) auto;
++  gap: 4px;
++  min-height: 0;
++}
++
++.methods__curves {
++  width: 100%;
++  height: 100%;
++  min-height: 0;
++}
++
++.methods__curvelabel {
++  fill: var(--color-fog);
++  font-size: 11px;
++}
++
++@media (max-width: 900px) {
++  .methods {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    grid-auto-rows: auto;
++    height: auto;
++    max-height: none;
++    overflow-y: auto;
++  }
++
++  .methods__card {
++    min-height: auto;
++    grid-template-rows: auto;
++  }
++
++  .methods__curvebox {
++    height: 90px;
++  }
++}
++
++@media (max-width: 560px) {
++  .methods {
++    grid-template-columns: minmax(0, 1fr);
++  }
+ }
+ 
+ /* ---------- MERT ---------- */
+diff --git a/web/src/deck/slides/Closing.tsx b/web/src/deck/slides/Closing.tsx
+index 958029b..2dc7ad6 100644
+--- a/web/src/deck/slides/Closing.tsx
++++ b/web/src/deck/slides/Closing.tsx
+@@ -29,9 +29,8 @@ export function TrySlide() {
+         </Reveal>
+         <Reveal i={2}>
+           <p className="slide__lede">
+-            Play a hit you know: see what sounds like it, and how much less those songs are played.
+-            Then play a song almost nobody has heard. With no plays and no history, it still finds
+-            its neighbours by sound.
++            Play a hit you know and see what sounds like it. Then play a song almost nobody has
++            heard. With no plays and no history, it still finds its neighbours by sound.
+           </p>
+         </Reveal>
+         <Reveal i={3} className="try__cta">
+diff --git a/web/src/deck/slides/Conclusions.tsx b/web/src/deck/slides/Conclusions.tsx
+index 80adea4..692fbd6 100644
+--- a/web/src/deck/slides/Conclusions.tsx
++++ b/web/src/deck/slides/Conclusions.tsx
+@@ -4,7 +4,7 @@ const COLUMNS = [
+   [
+     'What we found',
+     [
+-      'Sounding alike is learnable from audio alone: genre agreement 0.22 → 0.48 on artists the model never heard, and it holds up under simulated phone sound.',
++      'Sounding alike is learnable from audio alone: genre agreement 0.32 → 0.48 (raw MERT → our model) on artists the model never heard, and it holds up under simulated phone sound.',
+       'Sound predicts hits only modestly (AUC 0.72 across all songs) and the artist far better (0.91); among popular songs, our audio adds 0.01 and the artist 0.12.',
+       'Our first model was right for the wrong reason. Trying to break our own model was the most useful test.',
+     ],
+diff --git a/web/src/deck/slides/Goal.tsx b/web/src/deck/slides/Goal.tsx
+index 9d24a11..a56570b 100644
+--- a/web/src/deck/slides/Goal.tsx
++++ b/web/src/deck/slides/Goal.tsx
+@@ -92,10 +92,10 @@ export function GoalSlide() {
+       lede="Step 1: teach a model to hear which songs sound alike, from the audio alone. Step 2: check whether songs that sound alike get the same attention."
+     >
+       <Reveal i={3} className="panel compare">
+-        <h3 className="panel__title">Shazam: which recording is this?</h3>
++        <h3 className="panel__title">Song recognition (like Shazam): which recording is this?</h3>
+         <FingerprintArt />
+         <p className="panel__text">
+-          One exact answer for a known recording. We use it only to recognise the song you play.
++          One exact answer for a known recording. We use AudD only to recognise the song you play.
+         </p>
+       </Reveal>
+       <Reveal i={4} className="panel compare">
+diff --git a/web/src/deck/slides/Methods.tsx b/web/src/deck/slides/Methods.tsx
+index 6a4bb8e..b51f7f5 100644
+--- a/web/src/deck/slides/Methods.tsx
++++ b/web/src/deck/slides/Methods.tsx
+@@ -1,76 +1,174 @@
+-import { Reveal, SlideFrame } from '../SlideKit';
++import { m } from 'motion/react';
++import { Reveal, SlideFrame, useSlide } from '../SlideKit';
++import {
++  catalog,
++  genreAgreementBy,
++  hitPopulation,
++  phoneMedianRank,
++  sameArtist,
++  tempoVsMidi,
++  trainingCurves,
++} from '../stats';
+ 
+-const ROWS = [
+-  [
+-    'Split by artist (train / validation / test)',
+-    'The real case is an artist the model has never heard; it also stops memorising artists',
+-    '191,585 / 27,797 / 54,294 songs; every choice made on validation',
+-  ],
+-  [
+-    'PCA and k-means on Spotify features',
+-    'Do the metadata numbers form natural groups of sound?',
+-    '7 components for 90% of variance; silhouette 0.17 at best: no clean groups',
+-  ],
+-  [
+-    'MERT, a pretrained music transformer',
+-    'There are no labels for “sounds alike”, so start from a model that has heard a lot of music',
+-    '768 numbers per 10-second slice',
+-  ],
+-  [
+-    'Contrastive head (InfoNCE) with augmentation',
+-    'Learn similarity without labels; noisy, echoey and phone copies make it survive a microphone',
+-    'Genre agreement 0.32 → 0.49; simulated phone clips found 8% → 76%',
+-  ],
+-  [
+-    'Nearest-neighbour search + tempo re-rank',
+-    'Top 10 of 273,676 songs in milliseconds; tempo only breaks ties so it cannot take over again',
+-    'Tempo agreement back to 0.83 at genre 0.48',
+-  ],
+-  [
+-    'Logistic regression and k-means on the vectors',
+-    'Do the vectors hold genre structure? (checks, not training targets)',
+-    'Accuracy 0.48 → 0.57; clustering vs genre (NMI) 0.16 → 0.31',
+-  ],
+-  [
+-    'Gradient boosting, cross-validation grouped by artist',
+-    'Which kind of information predicts a hit: context, sound, or the artist?',
+-    'All songs: sound 0.72, artist 0.91. Popular end: audio adds 0.01, artist 0.12',
+-  ],
+-  [
+-    'Audio vs real MIDI files, with confidence intervals',
+-    'Which tempo can we trust for the re-rank?',
+-    'Spotify’s tempo 74%, our 30-second estimate 67% (5,892 songs)',
+-  ],
+-] as const;
++const pct = (v: number) => `${Math.round(v * 100)}%`;
++const n = (v: number) => v.toLocaleString('en-US');
++const GENRE = 'var(--chart-1)';
++const TEMPO = 'var(--chart-3)';
++
++/**
++ * Validation genre and tempo agreement per epoch, drawn as the gain since epoch 1 so the small
++ * changes are visible: two small line charts, head v1 then head v2.
++ */
++function TrainingCurves() {
++  const { active, visit } = useSlide();
++  const W = 130;
++  const H = 70;
++  const lo = -0.01;
++  const hi = 0.09;
++  const y = (v: number) => 6 + (H - 12) * (1 - (v - lo) / (hi - lo));
++  const path = (vals: readonly number[]) =>
++    vals
++      .map((v, i) => {
++        const x = 6 + (i * (W - 12)) / (vals.length - 1);
++        return `${i ? 'L' : 'M'}${x.toFixed(1)},${y(v - (vals[0] ?? 0)).toFixed(1)}`;
++      })
++      .join(' ');
++  const panels = [
++    ['Head v1', trainingCurves.v1],
++    ['Head v2', trainingCurves.v2],
++  ] as const;
++  return (
++    <div className="methods__curvebox">
++      <svg
++        className="methods__curves"
++        viewBox={`0 0 ${2 * W + 14} ${H + 18}`}
++        role="img"
++        aria-label="Gain in validation scores since the first training epoch. Head v1: tempo agreement climbs from 0.77 to 0.85 while genre agreement stays at 0.36. Head v2: genre climbs from 0.43 to 0.48 while tempo stays at 0.31."
++      >
++        {panels.map(([label, curve], p) => (
++          <g key={label} transform={`translate(${p * (W + 14)},0)`}>
++            <rect x="0" y="0" width={W} height={H} rx="6" fill="rgb(255 255 255 / 4%)" />
++            <line
++              x1="6"
++              x2={W - 6}
++              y1={y(0)}
++              y2={y(0)}
++              stroke="rgb(255 255 255 / 14%)"
++              strokeDasharray="3 3"
++            />
++            {(
++              [
++                [curve.tempo, TEMPO],
++                [curve.genre, GENRE],
++              ] as const
++            ).map(([vals, color]) => (
++              <m.path
++                key={`${color}-${visit}`}
++                d={path(vals)}
++                fill="none"
++                stroke={color}
++                strokeWidth="2.2"
++                strokeLinecap="round"
++                initial={{ pathLength: 0 }}
++                animate={{ pathLength: active ? 1 : 0 }}
++                transition={{ delay: 0.8 + p * 0.6, duration: 1.1 }}
++              />
++            ))}
++            <text x={W / 2} y={H + 15} textAnchor="middle" className="methods__curvelabel">
++              {label}
++            </text>
++          </g>
++        ))}
++      </svg>
++      <ul className="legend">
++        <li>
++          <i style={{ background: TEMPO }} />
++          Same tempo
++        </li>
++        <li>
++          <i style={{ background: GENRE }} />
++          Same genre
++        </li>
++      </ul>
++    </div>
++  );
++}
++
++interface Check {
++  trap: string;
++  method: string;
++  value?: string;
++  caption: string;
++  tone: 'teal' | 'lavender' | 'iris' | 'lime' | 'fog' | 'coral';
++}
++
++const sound = hitPopulation.find((r) => r.features.startsWith('Sound ('))?.['All songs'] ?? 0;
++const artist =
++  hitPopulation.find((r) => r.features === 'Artist popularity only')?.['All songs'] ?? 0;
++
++const CHECKS: Check[] = [
++  {
++    trap: 'It just memorises artists',
++    method: `Split by artist: ${n(catalog.train)} / ${n(catalog.validation)} / ${n(catalog.test)} songs. Choices made on validation, test read once.`,
++    value: pct(sameArtist.final),
++    caption: `of a test song’s top 10 are by its own artist, one the model never heard (frozen MERT ${pct(sameArtist.frozen)}, Spotify’s features under 1%)`,
++    tone: 'teal',
++  },
++  {
++    trap: 'It cheats with tempo',
++    method: 'Contrastive head (InfoNCE) on song pairs; v2 batches grouped by tempo.',
++    caption: 'Gain since epoch 1. v1: tempo +0.08, genre flat. v2: genre +0.05, tempo flat.',
++    tone: 'lavender',
++  },
++  {
++    trap: 'It only works on clean audio',
++    method: 'Augmentation: noisy, room-echo and phone copies paired with the clean song.',
++    value: `#${n(phoneMedianRank.frozen)} → #${phoneMedianRank.final}`,
++    caption: `median rank of the real song for a 10-second phone clip, out of ${n(catalog.withAudio)} (frozen MERT → ours)`,
++    tone: 'iris',
++  },
++  {
++    trap: 'The genre score flatters us',
++    method: 'Logistic-regression probe, and k-means against genre (NMI 0.16 → 0.31).',
++    value: `${genreAgreementBy.hipHop.toFixed(2)} vs ${genreAgreementBy.christian.toFixed(2)}`,
++    caption:
++      'genre agreement, hip-hop vs Christian music: a genre that is a sound gets found, a genre that is an audience doesn’t',
++    tone: 'lime',
++  },
++  {
++    trap: 'Our tempo is wrong',
++    method: 'Tempo checked against 5,892 real MIDI files, with confidence intervals.',
++    value: `${pct(tempoVsMidi.spotify)} vs ${pct(tempoVsMidi.preview)}`,
++    caption: 'Spotify’s whole-song tempo vs our 30-second estimate, so the re-rank uses Spotify’s',
++    tone: 'fog',
++  },
++  {
++    trap: 'Hits are just famous artists',
++    method: 'Gradient boosting, cross-validation with whole artists held out.',
++    value: `${sound.toFixed(2)} vs ${artist.toFixed(2)}`,
++    caption: 'AUC for spotting a hit from sound vs from the artist’s popularity, 1.5M songs',
++    tone: 'coral',
++  },
++];
+ 
+ export function MethodsSlide() {
+   return (
+     <SlideFrame
+       kicker="Methods"
+-      title="Standard methods, chosen for this question"
+-      lede="Each choice answers a specific risk: no labels, unknown artists, a phone in a noisy room, a model that cheats."
++      title="Six ways we could have fooled ourselves, and the method that checked each"
++      lede="Standard methods, each picked for one specific risk. The model numbers are on artists it never heard."
+       layout="stack"
+     >
+-      <Reveal i={3} className="panel methods">
+-        <table className="methods__table">
+-          <thead>
+-            <tr>
+-              <th>Method</th>
+-              <th>Why it fits</th>
+-              <th>What it showed</th>
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {ROWS.map(([method, why, result]) => (
+-              <tr key={method}>
+-                <td className="methods__method">{method}</td>
+-                <td>{why}</td>
+-                <td className="mono methods__result">{result}</td>
+-              </tr>
+-            ))}
+-          </tbody>
+-        </table>
+-      </Reveal>
++      <div className="methods">
++        {CHECKS.map((c, i) => (
++          <Reveal key={c.trap} i={3 + i} className={`methods__card methods__card--${c.tone}`}>
++            <p className="methods__trap mono">“{c.trap}”</p>
++            <h3 className="methods__method">{c.method}</h3>
++            {c.value ? <p className="methods__value">{c.value}</p> : <TrainingCurves />}
++            <p className="methods__caption">{c.caption}</p>
++          </Reveal>
++        ))}
++      </div>
+     </SlideFrame>
+   );
+ }
+diff --git a/web/src/deck/slides/Model.tsx b/web/src/deck/slides/Model.tsx
+index 9c9a5ad..4f457c6 100644
+--- a/web/src/deck/slides/Model.tsx
++++ b/web/src/deck/slides/Model.tsx
+@@ -166,7 +166,7 @@ const STEPS = [
+   ['MERT encoder', '768 numbers per slice, open weights'],
+   ['Groove head', '768 to 512 to 128, trained on song pairs'],
+   ['Tempo re-rank', 'among the 50 closest, favour your tempo (the slider)'],
+-  ['Nearest songs', 'top 10 of 273,676, with BPM and popularity'],
++  ['Nearest songs', 'top 10 of 273,676, with each song’s BPM'],
+ ];
+ 
+ export function ModelSlide() {
+diff --git a/web/src/deck/slides/Results.tsx b/web/src/deck/slides/Results.tsx
+index 7931f15..e8c3195 100644
+--- a/web/src/deck/slides/Results.tsx
++++ b/web/src/deck/slides/Results.tsx
+@@ -53,9 +53,9 @@ export function ResultsSlide() {
+         <h3 className="panel__title">Head v2: harder training pairs</h3>
+         <p className="panel__text">
+           Batches are grouped by tempo so tempo cannot separate songs. Below: the chance of each
+-          kind of partner for a song. Degraded copies exist for 10,494 training songs, so most pairs
+-          are same-artist or clean. Model and blend are chosen on validation; test numbers are
+-          reported once.
++          kind of partner for a song that has a degraded copy. Degraded copies exist for 10,494
++          training songs, so most pairs are same-artist or clean. Model and blend are chosen on
++          validation; test numbers are reported once.
+         </p>
+         <div className="fix__visual">
+           <div
+diff --git a/web/src/deck/slides/index.ts b/web/src/deck/slides/index.ts
+index a7b3012..cbea9d1 100644
+--- a/web/src/deck/slides/index.ts
++++ b/web/src/deck/slides/index.ts
+@@ -37,10 +37,10 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
+   { id: 'model', title: 'How it hears', Slide: ModelSlide },
+   { id: 'results', title: 'The shortcut', Slide: ResultsSlide },
+   { id: 'fix', title: 'The fix', Slide: FixSlide },
++  { id: 'methods', title: 'Methods', Slide: MethodsSlide },
+   { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
+   { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
+   { id: 'try', title: 'Live demo', Slide: TrySlide },
+-  { id: 'methods', title: 'Methods', Slide: MethodsSlide },
+   { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
+   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },
+ ];
+diff --git a/web/src/deck/stats.ts b/web/src/deck/stats.ts
+index 82321ec..dadb246 100644
+--- a/web/src/deck/stats.ts
++++ b/web/src/deck/stats.ts
+@@ -210,3 +210,39 @@ export const genreProbe = [
+   { features: 'MERT, frozen', accuracy: 0.475 },
+   { features: 'MERT + our head (v2)', accuracy: 0.572 },
+ ];
++
++/**
++ * Model checks for the Methods slide (Beat-Recommender stage 4 notebook, validation and test sets).
++ * Validation scores per training epoch: head v1 learns tempo while genre stays flat; head v2 the reverse.
++ */
++export const trainingCurves = {
++  v1: {
++    genre: [
++      0.356, 0.357, 0.362, 0.366, 0.364, 0.364, 0.364, 0.365, 0.365, 0.364, 0.361, 0.364, 0.363,
++      0.366, 0.365,
++    ],
++    tempo: [
++      0.765, 0.806, 0.813, 0.821, 0.826, 0.833, 0.839, 0.841, 0.842, 0.844, 0.847, 0.846, 0.846,
++      0.847, 0.847,
++    ],
++  },
++  v2: {
++    genre: [
++      0.432, 0.446, 0.452, 0.456, 0.462, 0.463, 0.466, 0.467, 0.466, 0.467, 0.468, 0.471, 0.472,
++      0.477, 0.475, 0.475, 0.477, 0.477, 0.479, 0.476,
++    ],
++    tempo: [
++      0.31, 0.309, 0.311, 0.312, 0.311, 0.312, 0.311, 0.311, 0.314, 0.31, 0.311, 0.311, 0.317,
++      0.313, 0.311, 0.311, 0.31, 0.31, 0.312, 0.313,
++    ],
++  },
++};
++
++/** Share of a test song's 10 nearest songs by the same (never seen) artist. */
++export const sameArtist = { spotify: 0.0074, frozen: 0.078, final: 0.183 };
++
++/** Median rank of the real song for a 10-second simulated phone clip, among 273,676 (276 test songs). */
++export const phoneMedianRank = { frozen: 4346, final: 1 };
++
++/** Top-10 genre agreement of the final model, by the query's genre (test queries). */
++export const genreAgreementBy = { hipHop: 0.648, latin: 0.639, christian: 0.223, childrens: 0.216 };
+-- 
+2.43.0
+
+
+From 7ae04f5003a52351705af6268d4b618da95a9a6b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 23:28:21 -0800
+Subject: [PATCH 2/2] Deck: one story in two parts, a direct sound-alike test,
+ and a less obvious ending
+
+- Part 1 (can we measure "sounds alike"?): each data slide now says what it led to (exploratory findings
+  -> decisions, metadata too crude -> collect audio, MERT breaks through a phone -> train a head), the
+  shortcut and the fix, Methods, then the demo
+- Part 2 (are they heard alike?): new direct test (a song's popularity vs its 10 sound-alikes by other
+  artists, from Beat-Recommender notebooks/heard_alike.ipynb; shows a waiting state until its numbers are
+  pasted into stats.ts), new 'Is there a hit sound?' slide (faint, moves with the decade, not tempo),
+  then all of Embeat, then our catalog
+- Try it: three prompts that are findings (Blank Space, 1985 vs 2023 pop, an unheard song)
+- Conclusions: sounding like a hit gets you in the room; once in, it picks which of your songs, not
+  which artist. Obstacles moves to a backup slide
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LXfeBBGjCyrYnxKSw2VVqQ
+---
+ web/src/deck/heardAlikeText.ts      |  29 ++++++
+ web/src/deck/slides.css             |  81 +++++++++++++++
+ web/src/deck/slides/Augment.tsx     |  10 +-
+ web/src/deck/slides/Ceiling.tsx     |   8 +-
+ web/src/deck/slides/Closing.tsx     |  36 ++++++-
+ web/src/deck/slides/Conclusions.tsx |  22 +++--
+ web/src/deck/slides/Data.tsx        |   4 +-
+ web/src/deck/slides/Explore.tsx     |  17 +++-
+ web/src/deck/slides/Fix.tsx         |   2 +-
+ web/src/deck/slides/Goal.tsx        |   2 +-
+ web/src/deck/slides/Heard.tsx       |   4 +-
+ web/src/deck/slides/HitSound.tsx    | 110 +++++++++++++++++++++
+ web/src/deck/slides/Mert.tsx        |  17 ++--
+ web/src/deck/slides/Methods.tsx     |   2 +-
+ web/src/deck/slides/Model.tsx       |   4 +-
+ web/src/deck/slides/Obstacles.tsx   |   2 +-
+ web/src/deck/slides/Population.tsx  |   4 +-
+ web/src/deck/slides/Process.tsx     |   4 +-
+ web/src/deck/slides/Results.tsx     |   6 +-
+ web/src/deck/slides/SoundAlike.tsx  | 148 ++++++++++++++++++++++++++++
+ web/src/deck/slides/index.ts        |  15 ++-
+ web/src/deck/stats.ts               |  64 ++++++++++++
+ 22 files changed, 536 insertions(+), 55 deletions(-)
+ create mode 100644 web/src/deck/heardAlikeText.ts
+ create mode 100644 web/src/deck/slides/HitSound.tsx
+ create mode 100644 web/src/deck/slides/SoundAlike.tsx
+
+diff --git a/web/src/deck/heardAlikeText.ts b/web/src/deck/heardAlikeText.ts
+new file mode 100644
+index 0000000..3c7f438
+--- /dev/null
++++ b/web/src/deck/heardAlikeText.ts
+@@ -0,0 +1,29 @@
++import { heardAlike } from './stats';
++
++/** Plain-words verdict of the direct test, so the titles follow whatever the notebook found. */
++export function heardAlikeVerdict(): { title: string; finding: string | null } {
++  const { pending, spearman } = heardAlike;
++  if (pending) {
++    return { title: 'The direct test: are songs that sound alike heard alike?', finding: null };
++  }
++  const gap = spearman.sound - spearman.shelf;
++  const nums = `correlation ${spearman.sound.toFixed(2)} vs ${spearman.shelf.toFixed(2)} for the same genre and decade`;
++  if (spearman.sound < 0.15) {
++    return {
++      title: 'Sounding alike doesn’t get you heard alike',
++      finding: `Part 2: songs that sound alike are not heard alike (${nums}).`,
++    };
++  }
++  if (gap < 0.1) {
++    return {
++      title:
++        'Songs that sound alike are heard no more alike than any song of the same genre and era',
++      finding: `Part 2: sounding alike adds little beyond genre and era (${nums}).`,
++    };
++  }
++  return {
++    title:
++      'Songs that sound alike are heard somewhat alike, beyond genre and era, but far from equally',
++    finding: `Part 2: sounding alike goes with being heard alike, partly (${nums}).`,
++  };
++}
+diff --git a/web/src/deck/slides.css b/web/src/deck/slides.css
+index dc32056..cc85d55 100644
+--- a/web/src/deck/slides.css
++++ b/web/src/deck/slides.css
+@@ -1519,3 +1519,84 @@
+   gap: clamp(10px, 2dvh, 20px);
+   min-height: 0;
+ }
++
++/* ---------- The direct test: a song's popularity vs its neighbours' ---------- */
++.gap__chart {
++  width: 100%;
++  height: 100%;
++  min-height: 0;
++}
++
++.gap__tick {
++  fill: var(--color-fog);
++  font-size: 11px;
++}
++
++.gap__axis {
++  fill: var(--color-mist);
++  font-size: 12px;
++}
++
++.gap__pending {
++  fill: var(--color-ash);
++  font-size: 13px;
++}
++
++/* ---------- Is there a hit sound? ---------- */
++.hitsound__chart {
++  width: 100%;
++  height: 100%;
++  min-height: 0;
++}
++
++.hitsound__label {
++  fill: var(--color-mist);
++  font-size: 13px;
++}
++
++.hitsound__value {
++  font-size: 12px;
++  font-variant-numeric: tabular-nums;
++}
++
++.hitsound__axis {
++  fill: var(--color-fog);
++  font-size: 11px;
++}
++
++.try__list {
++  display: grid;
++  gap: clamp(8px, 1.6dvh, 16px);
++  margin: clamp(12px, 2.4dvh, 24px) 0 0;
++  padding: 0;
++  list-style: none;
++  counter-reset: try;
++}
++
++.try__list li {
++  display: grid;
++  grid-template-columns: 2em minmax(0, 1fr);
++  column-gap: 8px;
++  counter-increment: try;
++}
++
++.try__list li::before {
++  content: counter(try, decimal-leading-zero);
++  grid-row: span 2;
++  color: var(--color-signal-teal);
++  font-family: var(--font-mono, monospace);
++  font-size: 13px;
++  line-height: 1.6;
++}
++
++.try__list strong {
++  color: var(--color-paper);
++  font-size: clamp(15px, 2.2dvh, 19px);
++  font-weight: 510;
++}
++
++.try__list span {
++  color: var(--color-fog);
++  font-size: clamp(12px, 1.8dvh, 15px);
++  line-height: 1.4;
++}
+diff --git a/web/src/deck/slides/Augment.tsx b/web/src/deck/slides/Augment.tsx
+index acbfab0..7173363 100644
+--- a/web/src/deck/slides/Augment.tsx
++++ b/web/src/deck/slides/Augment.tsx
+@@ -32,8 +32,8 @@ export function AugmentSlide() {
+   const { active } = useSlide();
+   return (
+     <SlideFrame
+-      kicker="Our own dataset"
+-      title="Embeat tells us what a song is. We went and got how it sounds."
++      kicker="Part 1 · Our own dataset"
++      title="So we collected the audio: 30-second previews of 273,676 songs"
+       lede="The ~100,000 most popular songs of each era (1980–99, 2000–20, 2021–25), one per recording. A resumable crawler on Azure looked each one up on Deezer by its ISRC and saved a 30-second preview."
+     >
+       <div
+@@ -71,8 +71,10 @@ export function AugmentSlide() {
+         </ChartBox>
+         <p className="panel__text">
+           Coverage stays between about 74% and 96% for every release year and popularity level, so
+-          the missing songs are not one kind of song. Previews are copyrighted: kept private, never
+-          redistributed; the crawler rebuilds the set from track IDs.
++          the missing songs are not one kind of song. The trade-off: popular songs have previews and
++          fit our budget, so this catalog is the songs that already made it. Part 2 checks all of
++          Embeat too. Previews are copyrighted: kept private, never redistributed; the crawler
++          rebuilds the set from track IDs.
+         </p>
+       </Reveal>
+     </SlideFrame>
+diff --git a/web/src/deck/slides/Ceiling.tsx b/web/src/deck/slides/Ceiling.tsx
+index b483c74..d815d8a 100644
+--- a/web/src/deck/slides/Ceiling.tsx
++++ b/web/src/deck/slides/Ceiling.tsx
+@@ -13,8 +13,8 @@ export function CeilingSlide() {
+   return (
+     <SlideFrame
+       kicker="What metadata can do"
+-      title="Spotify's nine audio numbers barely predict popularity"
+-      lede="A first hint from the metadata alone (400K-track sample). Later we test the same thing with the real audio."
++      title="Nine summary numbers hint that sound matters little, but can’t tell what sounds alike"
++      lede="The metadata alone (400K-track sample). Left: a hint for Part 2, tested later with real audio. Right: why Part 1 needed the audio itself."
+     >
+       <Reveal i={3} className="panel chartpanel">
+         <h3 className="panel__title">Predicting popularity: Spearman correlation</h3>
+@@ -52,8 +52,8 @@ export function CeilingSlide() {
+         </Reveal>
+         <Reveal i={5} className="panel panel--note">
+           <p className="panel__text">
+-            Useful for a first recommender. Far from how a person hears similarity, and genre tags
+-            are artist-level, so they flatter every proxy metric.
++            Mostly they find the same artist again. Nine averages can’t hear rhythm, voice or
++            production, so we went and got the audio.
+           </p>
+         </Reveal>
+       </div>
+diff --git a/web/src/deck/slides/Closing.tsx b/web/src/deck/slides/Closing.tsx
+index 2dc7ad6..1389258 100644
+--- a/web/src/deck/slides/Closing.tsx
++++ b/web/src/deck/slides/Closing.tsx
+@@ -1,5 +1,6 @@
+ import { HOME_PATH, route } from '../../router';
+ import { Reveal, useSlide } from '../SlideKit';
++import { heardAlike } from '../stats';
+ 
+ const NOTES = [
+   [
+@@ -16,6 +17,24 @@ const NOTES = [
+   ],
+ ] as const;
+ 
++const era = heardAlike.era;
++const TRIES = [
++  [
++    'A hit you know',
++    'Blank Space brings back Taylor Swift songs that only fans know. Same artist, same sound, not the same attention.',
++  ],
++  [
++    'Pop from 1985, then pop from 2023',
++    era
++      ? `The neighbours change decade with the song: ${Math.round(era.sameDecade.sound * 100)}% of a song’s sound-alikes come from its own decade (${Math.round(era.sameDecade.genreAnyDecade * 100)}% for random songs of its genre). Pop isn’t one sound; each decade is.`
++      : 'The neighbours change decade with the song. Pop isn’t one sound; each decade is.',
++  ],
++  [
++    'A song almost nobody has heard',
++    'No plays, no history: it still finds its neighbours by sound.',
++  ],
++] as const;
++
+ export function TrySlide() {
+   const { number } = useSlide();
+   return (
+@@ -28,12 +47,19 @@ export function TrySlide() {
+           <h2 className="slide__title">Hear it for yourself</h2>
+         </Reveal>
+         <Reveal i={2}>
+-          <p className="slide__lede">
+-            Play a hit you know and see what sounds like it. Then play a song almost nobody has
+-            heard. With no plays and no history, it still finds its neighbours by sound.
+-          </p>
++          <p className="slide__lede">Three things to play, each one a finding from the analysis.</p>
+         </Reveal>
+-        <Reveal i={3} className="try__cta">
++        <ol className="try__list">
++          {TRIES.map(([what, why], i) => (
++            <Reveal key={what} i={3 + i}>
++              <li>
++                <strong>{what}</strong>
++                <span>{why}</span>
++              </li>
++            </Reveal>
++          ))}
++        </ol>
++        <Reveal i={6} className="try__cta">
+           <a className="try__link" href={HOME_PATH} onClick={route}>
+             Open the demo <span aria-hidden="true">→</span>
+           </a>
+diff --git a/web/src/deck/slides/Conclusions.tsx b/web/src/deck/slides/Conclusions.tsx
+index 692fbd6..b1d4467 100644
+--- a/web/src/deck/slides/Conclusions.tsx
++++ b/web/src/deck/slides/Conclusions.tsx
+@@ -1,18 +1,22 @@
++import { heardAlikeVerdict } from '../heardAlikeText';
+ import { Reveal, SlideFrame } from '../SlideKit';
+ 
+-const COLUMNS = [
++const found = heardAlikeVerdict().finding;
++
++const COLUMNS: (readonly [string, readonly string[]])[] = [
+   [
+     'What we found',
+     [
+-      'Sounding alike is learnable from audio alone: genre agreement 0.32 → 0.48 (raw MERT → our model) on artists the model never heard, and it holds up under simulated phone sound.',
+-      'Sound predicts hits only modestly (AUC 0.72 across all songs) and the artist far better (0.91); among popular songs, our audio adds 0.01 and the artist 0.12.',
+-      'Our first model was right for the wrong reason. Trying to break our own model was the most useful test.',
++      'Part 1: “sounds alike” is learnable from audio. Genre agreement 0.32 → 0.48 on unseen artists, and it survives a simulated phone.',
++      ...(found ? [found] : []),
++      'There is a hit sound, but it is faint and it isn’t tempo. At the top everyone has it, so our better ear adds 0.01 AUC.',
++      'The artist decides between hits (AUC 0.91 vs 0.72). Within an artist, the louder, more danceable songs are the ones heard.',
+     ],
+   ],
+   [
+     'Limits',
+     [
+-      'Popularity is today’s streams, not chart history, and the catalog covers the popular end of each era.',
++      'Popularity is today’s streams, not chart history, and our audio covers the popular end of each era.',
+       'Genre labels belong to the artist, not the track.',
+       'Association, not cause: fame and hits feed each other.',
+     ],
+@@ -20,18 +24,18 @@ const COLUMNS = [
+   [
+     'Next',
+     [
+-      'Crawl a random, not just popular, sample to repeat the audio-embedding analysis across all songs.',
++      'Crawl a random, not just popular, sample and repeat the direct test across all songs.',
+       'Blind listening test: do people hear the matches as alike?',
+-      'Measure the popularity gap between each hit and its closest-sounding songs.',
++      'Turn it around: put the unheard sound-alikes next to the hits, the artist we found by accident.',
+     ],
+   ],
+-] as const;
++];
+ 
+ export function ConclusionsSlide() {
+   return (
+     <SlideFrame
+       kicker="Conclusions"
+-      title="Sound gets you in the room. Who you are decides who gets heard."
++      title="Sounding like a hit gets you in the room. Once you’re in, it picks which of your songs, not which artist."
+       layout="stack"
+     >
+       <div className="columns">
+diff --git a/web/src/deck/slides/Data.tsx b/web/src/deck/slides/Data.tsx
+index e1fc602..a6c285b 100644
+--- a/web/src/deck/slides/Data.tsx
++++ b/web/src/deck/slides/Data.tsx
+@@ -8,8 +8,8 @@ export function DataSlide() {
+   return (
+     <SlideFrame
+       kicker="The data"
+-      title="Embeat: 45 million Spotify tracks, and a very uneven picture"
+-      lede="A public table of Spotify metadata and audio features. No audio, no lyrics: that is the gap the rest of the project fills."
++      title="Embeat knows how popular 45 million songs are, but not how they sound"
++      lede="A public table of Spotify metadata: popularity for every track (Part 2), but only nine summary numbers about the sound, no audio (Part 1)."
+     >
+       <div className="stack">
+         <Reveal i={3} className="stats">
+diff --git a/web/src/deck/slides/Explore.tsx b/web/src/deck/slides/Explore.tsx
+index d9f86c3..e606ef8 100644
+--- a/web/src/deck/slides/Explore.tsx
++++ b/web/src/deck/slides/Explore.tsx
+@@ -6,7 +6,7 @@ export function ExploreSlide() {
+   return (
+     <SlideFrame
+       kicker="Exploratory analysis"
+-      title="Hits are rare, tempo clusters at 120, and half the table has no genre"
++      title="What the data told us to watch out for"
+       layout="stack"
+     >
+       <div className="trio">
+@@ -22,7 +22,10 @@ export function ExploreSlide() {
+               />
+             )}
+           </ChartBox>
+-          <p className="panel__text">Peak at 120 BPM, a long tail up to 190.</p>
++          <p className="panel__text">
++            Peak at 120 BPM. <b>So:</b> tempo is an easy signal, and we checked that the model
++            doesn’t lean on it.
++          </p>
+         </Reveal>
+         <Reveal i={3} className="panel chartpanel">
+           <h3 className="panel__title">Popularity (0 to 1)</h3>
+@@ -36,7 +39,10 @@ export function ExploreSlide() {
+               />
+             )}
+           </ChartBox>
+-          <p className="panel__text">26% sit at the floor; a real hit is a rare event.</p>
++          <p className="panel__text">
++            26% sit at the floor; hits are rare. <b>So:</b> a hit is the top of its own decade,
++            scored with AUC, not accuracy.
++          </p>
+         </Reveal>
+         <Reveal i={4} className="panel chartpanel">
+           <h3 className="panel__title">Genre family (% of all tracks; 51% untagged not shown)</h3>
+@@ -51,7 +57,10 @@ export function ExploreSlide() {
+               />
+             )}
+           </ChartBox>
+-          <p className="panel__text">Tags belong to the artist, not the track.</p>
++          <p className="panel__text">
++            Tags belong to the artist, not the track. <b>So:</b> we test on artists the model never
++            saw, and treat genre as a proxy.
++          </p>
+         </Reveal>
+       </div>
+     </SlideFrame>
+diff --git a/web/src/deck/slides/Fix.tsx b/web/src/deck/slides/Fix.tsx
+index efea410..8d185ef 100644
+--- a/web/src/deck/slides/Fix.tsx
++++ b/web/src/deck/slides/Fix.tsx
+@@ -7,7 +7,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
+ export function FixSlide() {
+   return (
+     <SlideFrame
+-      kicker="Results"
++      kicker="Part 1 · Results"
+       title="The fix worked: genre agreement up, and tempo back as a tie-breaker"
+       lede="Head v2 learns sound without the tempo shortcut. Tempo then only re-orders the 50 closest-sounding songs, so the list keeps both."
+     >
+diff --git a/web/src/deck/slides/Goal.tsx b/web/src/deck/slides/Goal.tsx
+index a56570b..0a20a60 100644
+--- a/web/src/deck/slides/Goal.tsx
++++ b/web/src/deck/slides/Goal.tsx
+@@ -89,7 +89,7 @@ export function GoalSlide() {
+           get <em>heard</em> alike?
+         </>
+       }
+-      lede="Step 1: teach a model to hear which songs sound alike, from the audio alone. Step 2: check whether songs that sound alike get the same attention."
++      lede="To answer it we need two things. Part 1: a way to measure which songs sound alike, from the audio alone. Part 2: a check of whether songs that sound alike get the same attention."
+     >
+       <Reveal i={3} className="panel compare">
+         <h3 className="panel__title">Song recognition (like Shazam): which recording is this?</h3>
+diff --git a/web/src/deck/slides/Heard.tsx b/web/src/deck/slides/Heard.tsx
+index dc458e1..4ec88be 100644
+--- a/web/src/deck/slides/Heard.tsx
++++ b/web/src/deck/slides/Heard.tsx
+@@ -5,8 +5,8 @@ import { hitAuc, hitRateByArtist } from '../stats';
+ export function HeardSlide() {
+   return (
+     <SlideFrame
+-      kicker="Heard alike? · Our audio catalog"
+-      title="Among songs that already sound like hits, real audio adds almost nothing. The artist decides."
++      kicker="Part 2 · Our audio catalog"
++      title="At the top, a better ear adds nothing: our audio adds 0.01, the artist 0.12"
+       lede="Our 273,676 songs are the popular end of each era. A hit is the top 10% of its decade. Gradient boosting, 5-fold cross-validation with whole artists held out."
+     >
+       <Reveal i={3} className="panel chartpanel">
+diff --git a/web/src/deck/slides/HitSound.tsx b/web/src/deck/slides/HitSound.tsx
+new file mode 100644
+index 0000000..e704fe8
+--- /dev/null
++++ b/web/src/deck/slides/HitSound.tsx
+@@ -0,0 +1,110 @@
++import { m } from 'motion/react';
++import { Reveal, SlideFrame, Stat, useSlide } from '../SlideKit';
++import { hitSound, hitSoundArtist, hitSoundShift } from '../stats';
++
++const ROWS = [...hitSound, { feature: 'Artist’s popularity', d: hitSoundArtist.all }];
++
++/** Diverging bars: how far hits sit from the rest on each feature (Cohen's d). */
++function EffectBars() {
++  const { active, visit } = useSlide();
++  const W = 460;
++  const rowH = 30;
++  const L = 130;
++  const mid = L + (W - L) * 0.3;
++  const scale = (W - L) * 0.7 - 30;
++  const H = ROWS.length * rowH + 22;
++  return (
++    <svg
++      className="hitsound__chart"
++      viewBox={`0 0 ${W} ${H}`}
++      role="img"
++      aria-label="Cohen's d of hits versus the rest: loudness 0.19, energy 0.12, danceability 0.09, tempo 0.05, acousticness -0.16, speechiness -0.19, instrumentalness -0.20, artist popularity 0.82"
++    >
++      <line x1={mid} x2={mid} y1="0" y2={H - 18} stroke="rgb(255 255 255 / 25%)" />
++      {ROWS.map((r, i) => {
++        const y = i * rowH + 4;
++        const w = Math.abs(r.d) * scale;
++        const artist = i === ROWS.length - 1;
++        const tempo = r.feature === 'Tempo';
++        const color = artist
++          ? 'var(--color-coral-red)'
++          : tempo
++            ? 'var(--color-acid-lime)'
++            : 'var(--chart-1)';
++        return (
++          <g key={r.feature}>
++            <text x={L - 10} y={y + 15} textAnchor="end" className="hitsound__label">
++              {r.feature}
++            </text>
++            <m.rect
++              key={`${r.feature}-${visit}`}
++              x={r.d >= 0 ? mid : mid - w}
++              y={y}
++              width={w}
++              height={rowH - 10}
++              rx="3"
++              fill={color}
++              style={{
++                transformBox: 'fill-box',
++                transformOrigin: r.d >= 0 ? 'left center' : 'right center',
++              }}
++              initial={{ scaleX: 0 }}
++              animate={{ scaleX: active ? 1 : 0 }}
++              transition={{ delay: 0.4 + i * 0.08, duration: 0.6 }}
++            />
++            <text
++              x={r.d >= 0 ? mid + w + 6 : mid - w - 6}
++              y={y + 15}
++              textAnchor={r.d >= 0 ? 'start' : 'end'}
++              className="hitsound__value"
++              fill={color}
++            >
++              {r.d > 0 ? '+' : ''}
++              {r.d.toFixed(2)}
++            </text>
++          </g>
++        );
++      })}
++      <text x={mid - 6} y={H - 4} textAnchor="end" className="hitsound__axis">
++        ← lower in hits
++      </text>
++      <text x={mid + 6} y={H - 4} className="hitsound__axis">
++        higher in hits →
++      </text>
++    </svg>
++  );
++}
++
++export function HitSoundSlide() {
++  return (
++    <SlideFrame
++      kicker="Part 2 · Is there a hit sound?"
++      title="There is a hit sound. It’s faint, it moves with the decade, and it isn’t tempo."
++      lede="How far hits sit from other songs on each feature (Cohen’s d: 0.2 is small, 0.8 is large). Our catalog, a hit is the top 10% of its decade."
++    >
++      <Reveal i={3} className="panel chartpanel">
++        <h3 className="panel__title">Hits vs the rest</h3>
++        <EffectBars />
++      </Reveal>
++      <div className="stack">
++        <Reveal i={4} className="stats stats--col">
++          <Stat
++            value={`d ${hitSound.find((r) => r.feature === 'Tempo')?.d.toFixed(2) ?? ''}`}
++            label="for tempo: there is no hit tempo. Our model learned the same lesson: tempo was a shortcut, not the sound"
++            tone="plain"
++          />
++          <Stat
++            value={`d ${hitSoundShift.speech1980s.toFixed(2)} → ${hitSoundShift.speech2010s.toFixed(2)}`}
++            label="for speechiness, 1980s → 2010s: rap-like vocals used to keep a song out of the hits; by the 2010s it made no difference"
++            tone="iris"
++          />
++          <Stat
++            value={`d ${hitSoundArtist.all.toFixed(2)}`}
++            label={`for the artist’s popularity, ${hitSoundArtist.by2010s.toFixed(2)} since 2010: four times the biggest sound feature`}
++            tone="lavender"
++          />
++        </Reveal>
++      </div>
++    </SlideFrame>
++  );
++}
+diff --git a/web/src/deck/slides/Mert.tsx b/web/src/deck/slides/Mert.tsx
+index bc8229c..2a06f16 100644
+--- a/web/src/deck/slides/Mert.tsx
++++ b/web/src/deck/slides/Mert.tsx
+@@ -1,14 +1,14 @@
+ import { Bars } from '../charts';
+ import { ChartBox, Reveal, SlideFrame, Stat } from '../SlideKit';
+-import { genreProbe, mert } from '../stats';
++import { genreProbe, mert, robustness } from '../stats';
+ 
+ const MAP = `${import.meta.env.BASE_URL}deck/catalog-map.png`;
+ 
+ export function MertSlide() {
+   return (
+     <SlideFrame
+-      kicker="Turning sound into numbers"
+-      title="273,676 songs, 1.09 million MERT vectors: a map of music by sound"
++      kicker="Part 1 · Turning sound into numbers"
++      title="A pretrained music model maps the sound, but it breaks through a phone speaker"
+       lede="MERT is an open music model trained on huge amounts of audio. Each preview becomes three 10-second slices and their mean, 768 numbers each, computed on rented GPUs (Modal)."
+     >
+       <Reveal i={3} className="panel chartpanel mappanel">
+@@ -27,19 +27,19 @@ export function MertSlide() {
+         <Reveal i={4} className="stats">
+           <Stat value={`${(mert.vectors / 1e6).toFixed(2)}M`} label="vectors of 768 numbers" />
+           <Stat
+-            value={mert.augmentedSongs.toLocaleString('en-US')}
+-            label="songs also embedded with simulated noise, echo and phone sound"
++            value={`${Math.round(robustness.phone.frozen * 100)}%`}
++            label="of 10-second clips through a simulated phone speaker found their own song in the top 10"
+             tone="iris"
+           />
+         </Reveal>
+         <Reveal i={5} className="panel chartpanel">
+           <h3 className="panel__title">Genre classifier on artists never seen (accuracy)</h3>
+-          <ChartBox label="Horizontal bars: guessing the most common genre 0.23, Spotify's 9 features 0.25, frozen MERT 0.48, MERT plus our head 0.57">
++          <ChartBox label="Horizontal bars: guessing the most common genre 0.23, Spotify's 9 features 0.25, frozen MERT 0.48">
+             {(ratio) => (
+               <Bars
+                 showValue
+                 formatValue={(v) => (v + 1e-9).toFixed(2)}
+-                data={genreProbe}
++                data={genreProbe.slice(0, 3)}
+                 x="features"
+                 series={[{ key: 'accuracy', color: 'var(--chart-3)' }]}
+                 ratio={ratio}
+@@ -48,7 +48,8 @@ export function MertSlide() {
+             )}
+           </ChartBox>
+           <p className="panel__text">
+-            The audio vectors hold about twice the genre information of Spotify’s nine numbers.
++            Twice the genre information of Spotify’s nine numbers. But the demo is a phone in a
++            room, so we train on top of it.
+           </p>
+         </Reveal>
+       </div>
+diff --git a/web/src/deck/slides/Methods.tsx b/web/src/deck/slides/Methods.tsx
+index b51f7f5..31c7a90 100644
+--- a/web/src/deck/slides/Methods.tsx
++++ b/web/src/deck/slides/Methods.tsx
+@@ -154,7 +154,7 @@ const CHECKS: Check[] = [
+ export function MethodsSlide() {
+   return (
+     <SlideFrame
+-      kicker="Methods"
++      kicker="Part 1 · Methods"
+       title="Six ways we could have fooled ourselves, and the method that checked each"
+       lede="Standard methods, each picked for one specific risk. The model numbers are on artists it never heard."
+       layout="stack"
+diff --git a/web/src/deck/slides/Model.tsx b/web/src/deck/slides/Model.tsx
+index 4f457c6..e5c23f9 100644
+--- a/web/src/deck/slides/Model.tsx
++++ b/web/src/deck/slides/Model.tsx
+@@ -172,8 +172,8 @@ const STEPS = [
+ export function ModelSlide() {
+   return (
+     <SlideFrame
+-      kicker="How the demo works"
+-      title="From a few seconds of audio to ten songs that sound alike"
++      kicker="Part 1 · Put together"
++      title="Part 1’s answer: from a few seconds of audio to ten songs that sound alike"
+       lede="The Hugging Face Space runs the same encoder that built the catalog. If song recognition (AudD) names your song, its stored vectors are used and it is never recommended back."
+       layout="stack"
+     >
+diff --git a/web/src/deck/slides/Obstacles.tsx b/web/src/deck/slides/Obstacles.tsx
+index 6860f63..d936924 100644
+--- a/web/src/deck/slides/Obstacles.tsx
++++ b/web/src/deck/slides/Obstacles.tsx
+@@ -52,7 +52,7 @@ const GROUPS = [
+ export function ObstaclesSlide() {
+   return (
+     <SlideFrame
+-      kicker="Obstacles"
++      kicker="Backup · Obstacles"
+       title="What went wrong, what we fixed, and what still limits us"
+       layout="stack"
+     >
+diff --git a/web/src/deck/slides/Population.tsx b/web/src/deck/slides/Population.tsx
+index 5c8832d..e865d6f 100644
+--- a/web/src/deck/slides/Population.tsx
++++ b/web/src/deck/slides/Population.tsx
+@@ -5,8 +5,8 @@ import { hitPopulation } from '../stats';
+ export function PopulationSlide() {
+   return (
+     <SlideFrame
+-      kicker="Heard alike? · All of Embeat"
+-      title="Across all songs, sound matters somewhat. The artist matters more."
++      kicker="Part 2 · All of Embeat"
++      title="Across 1.5M songs, that sound separates hits from the rest. Inside the top 5%, much less."
+       lede="1.5 million random Embeat songs. A hit is the top 1% of popularity within its decade. Gradient boosting, cross-validation with whole artists held out."
+     >
+       <Reveal i={3} className="panel chartpanel">
+diff --git a/web/src/deck/slides/Process.tsx b/web/src/deck/slides/Process.tsx
+index d03ab7c..13f5810 100644
+--- a/web/src/deck/slides/Process.tsx
++++ b/web/src/deck/slides/Process.tsx
+@@ -4,9 +4,9 @@ const STEPS = [
+   ['Question', 'Do songs that sound alike get heard alike?', 'goal'],
+   ['Understand the data', 'Embeat: size, quality, structure, limits', 'data'],
+   ['Build the data', '273,676 songs with audio, three eras', 'augment'],
+-  ['Model', 'MERT, a trained head, a tempo re-rank', 'model'],
++  ['Model', 'MERT, a trained head, a tempo re-rank', 'mert'],
+   ['Evaluate', 'Unseen artists, noisy microphone, shortcuts', 'results'],
+-  ['Answer', 'Does sound predict who gets heard?', 'heard'],
++  ['Answer', 'Are songs that sound alike heard alike?', 'soundalike'],
+ ] as const;
+ 
+ export function ProcessSlide() {
+diff --git a/web/src/deck/slides/Results.tsx b/web/src/deck/slides/Results.tsx
+index e8c3195..233f613 100644
+--- a/web/src/deck/slides/Results.tsx
++++ b/web/src/deck/slides/Results.tsx
+@@ -16,9 +16,9 @@ export function ResultsSlide() {
+   const { active } = useSlide();
+   return (
+     <SlideFrame
+-      kicker="Results"
+-      title="Our first model learned a shortcut. Tempo was too easy to cheat with."
+-      lede="Two slices of one song always share a tempo, so the head became a tempo detector."
++      kicker="Part 1 · Training"
++      title="We trained a small head on pairs of slices. It learned tempo, not sound."
++      lede="Two 10-second slices of one song should land close together. But they always share a tempo, so the head became a tempo detector."
+     >
+       <Reveal i={3} className="panel chartpanel">
+         <h3 className="panel__title">Top-10 agreement on unseen artists</h3>
+diff --git a/web/src/deck/slides/SoundAlike.tsx b/web/src/deck/slides/SoundAlike.tsx
+new file mode 100644
+index 0000000..14af1cc
+--- /dev/null
++++ b/web/src/deck/slides/SoundAlike.tsx
+@@ -0,0 +1,148 @@
++import { m } from 'motion/react';
++import { heardAlikeVerdict } from '../heardAlikeText';
++import { Reveal, SlideFrame, Stat, useSlide } from '../SlideKit';
++import { heardAlike } from '../stats';
++
++const pct = (v: number) => `${Math.round(v * 100)}%`;
++const LINES = [
++  ['sound', 'Its 10 sound-alikes (our model)', 'var(--chart-1)'],
++  ['shelf', '10 random songs, same genre and decade', 'var(--chart-3)'],
++  ['random', '10 random songs', 'var(--chart-4)'],
++] as const;
++
++/** A song's popularity (x) against the average popularity of its neighbours (y), in ten bins. */
++function GapChart() {
++  const { active, visit } = useSlide();
++  const W = 420;
++  const H = 300;
++  const L = 44;
++  const B = 36;
++  const x = (v: number) => L + v * (W - L - 10);
++  const y = (v: number) => 10 + (1 - v) * (H - B - 10);
++  const pts = (key: 'sound' | 'shelf' | 'random') =>
++    heardAlike.curve
++      .map((c, i) => `${x((i + 0.5) / 10).toFixed(1)},${y(c[key]).toFixed(1)}`)
++      .join(' ');
++  return (
++    <svg
++      className="gap__chart"
++      viewBox={`0 0 ${W} ${H}`}
++      role="img"
++      aria-label={
++        heardAlike.pending
++          ? 'Chart waiting for the heard-alike notebook'
++          : 'Average popularity of a song’s neighbours against the song’s own popularity, for sound-alikes, same-shelf songs and random songs'
++      }
++    >
++      {[0, 0.5, 1].map((t) => (
++        <g key={t}>
++          <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / 8%)" />
++          <text x={L - 8} y={y(t) + 4} textAnchor="end" className="gap__tick">
++            {t}
++          </text>
++          <text x={x(t)} y={H - B + 18} textAnchor="middle" className="gap__tick">
++            {t}
++          </text>
++        </g>
++      ))}
++      <line
++        x1={x(0)}
++        y1={y(0)}
++        x2={x(1)}
++        y2={y(1)}
++        stroke="rgb(255 255 255 / 30%)"
++        strokeDasharray="4 4"
++      />
++      <text x={x(0.93) - 4} y={y(0.97)} textAnchor="end" className="gap__tick">
++        heard exactly alike
++      </text>
++      <text x={(L + W) / 2} y={H - 2} textAnchor="middle" className="gap__axis">
++        A song’s popularity (position in its year) →
++      </text>
++      <text
++        transform={`translate(12 ${(H - B) / 2}) rotate(-90)`}
++        textAnchor="middle"
++        className="gap__axis"
++      >
++        Its neighbours’ average popularity →
++      </text>
++      {heardAlike.pending ? (
++        <text x={(L + W) / 2} y={(H - B) / 2} textAnchor="middle" className="gap__pending">
++          Waiting for notebooks/heard_alike.ipynb
++        </text>
++      ) : (
++        LINES.map(([key, , color], i) => (
++          <m.polyline
++            key={`${key}-${visit}`}
++            points={pts(key)}
++            fill="none"
++            stroke={color}
++            strokeWidth="2.6"
++            strokeLinejoin="round"
++            initial={{ pathLength: 0 }}
++            animate={{ pathLength: active ? 1 : 0 }}
++            transition={{ delay: 0.5 + i * 0.35, duration: 1 }}
++          />
++        ))
++      )}
++    </svg>
++  );
++}
++
++export function SoundAlikeSlide() {
++  const verdict = heardAlikeVerdict();
++  const h = heardAlike;
++  const dash = '?';
++  return (
++    <SlideFrame
++      kicker="Part 2 · The direct test"
++      title={verdict.title}
++      lede={`For ${h.pending ? 'each song' : `each of ${h.songs.toLocaleString('en-US')} songs`}, its 10 closest-sounding songs by other artists (Part 1’s model), against 10 random songs of the same genre and decade. Popularity is a song’s position among the same year’s songs.`}
++    >
++      <Reveal i={3} className="panel chartpanel">
++        <h3 className="panel__title">
++          If sound decided attention, the teal line would follow the diagonal
++        </h3>
++        <GapChart />
++        <ul className="legend">
++          {LINES.map(([key, label, color]) => (
++            <li key={key}>
++              <i style={{ background: color }} />
++              {label}
++            </li>
++          ))}
++        </ul>
++      </Reveal>
++      <div className="stack">
++        <Reveal i={4} className="stats stats--col">
++          <Stat
++            value={
++              h.pending ? dash : `${h.spearman.sound.toFixed(2)} vs ${h.spearman.shelf.toFixed(2)}`
++            }
++            label="how closely a song’s popularity tracks its sound-alikes’, vs songs of its genre and decade (1 = exactly, 0 = not at all)"
++          />
++          <Stat
++            value={h.pending ? dash : pct(h.hitNeighboursBottomHalf)}
++            label="of a hit’s 10 sound-alikes sit in the bottom half of their own year"
++            tone="iris"
++          />
++          <Stat
++            value={
++              h.pending
++                ? dash
++                : `${pct(h.hitNeighboursAreHits.sound)} vs ${pct(h.hitNeighboursAreHits.shelf)}`
++            }
++            label="of a hit’s sound-alikes are hits too, vs songs of its genre and decade (1 in 10 songs is a hit)"
++            tone="lavender"
++          />
++        </Reveal>
++        <Reveal i={5} className="panel panel--note">
++          <p className="panel__text">
++            Neighbours never include the same artist, covers or remixes. Inside our catalog, the
++            popular end of each era; the next slides ask why, and whether it holds for all songs.
++          </p>
++        </Reveal>
++      </div>
++    </SlideFrame>
++  );
++}
+diff --git a/web/src/deck/slides/index.ts b/web/src/deck/slides/index.ts
+index cbea9d1..88fabfa 100644
+--- a/web/src/deck/slides/index.ts
++++ b/web/src/deck/slides/index.ts
+@@ -9,6 +9,7 @@ import { ExploreSlide } from './Explore';
+ import { FixSlide } from './Fix';
+ import { GoalSlide } from './Goal';
+ import { HeardSlide } from './Heard';
++import { HitSoundSlide } from './HitSound';
+ import { HookSlide } from './Hook';
+ import { MertSlide } from './Mert';
+ import { MethodsSlide } from './Methods';
+@@ -17,10 +18,11 @@ import { ObstaclesSlide } from './Obstacles';
+ import { PopulationSlide } from './Population';
+ import { ProcessSlide } from './Process';
+ import { ResultsSlide } from './Results';
++import { SoundAlikeSlide } from './SoundAlike';
+ import { TitleSlide } from './Title';
+ 
+ /**
+- * "Sound alike, heard alike?" (about 15 minutes, 19 slides). Azure, Crawler, Enrich, Structure and Closing
++ * "Sound alike, heard alike?" (about 15 minutes, 20 slides plus Obstacles as a backup). Azure, Crawler, Enrich, Structure and Closing
+  * are kept as files but left out of the talk; their key facts moved into Augment, Methods, Obstacles and the Conclusions footnote.
+  */
+ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
+@@ -28,19 +30,24 @@ export const SLIDES: { id: string; title: string; Slide: ComponentType }[] = [
+   { id: 'hook', title: 'Why we asked', Slide: HookSlide },
+   { id: 'goal', title: 'The question', Slide: GoalSlide },
+   { id: 'process', title: 'The process', Slide: ProcessSlide },
++  // Part 1: can we measure "sounds alike"?
+   { id: 'data', title: 'The data', Slide: DataSlide },
+   { id: 'explore', title: 'Exploratory analysis', Slide: ExploreSlide },
+   { id: 'ceiling', title: 'What metadata can do', Slide: CeilingSlide },
+   { id: 'augment', title: 'Our own dataset', Slide: AugmentSlide },
+   { id: 'architecture', title: 'Collecting our own data', Slide: ArchitectureSlide },
+   { id: 'mert', title: 'Turning sound into numbers', Slide: MertSlide },
+-  { id: 'model', title: 'How it hears', Slide: ModelSlide },
+   { id: 'results', title: 'The shortcut', Slide: ResultsSlide },
+   { id: 'fix', title: 'The fix', Slide: FixSlide },
+   { id: 'methods', title: 'Methods', Slide: MethodsSlide },
++  { id: 'model', title: 'How it hears', Slide: ModelSlide },
++  { id: 'try', title: 'Live demo', Slide: TrySlide },
++  // Part 2: do songs that sound alike get heard alike?
++  { id: 'soundalike', title: 'The direct test', Slide: SoundAlikeSlide },
++  { id: 'hitsound', title: 'Is there a hit sound?', Slide: HitSoundSlide },
+   { id: 'population', title: 'Heard alike? All songs', Slide: PopulationSlide },
+   { id: 'heard', title: 'Heard alike? Our catalog', Slide: HeardSlide },
+-  { id: 'try', title: 'Live demo', Slide: TrySlide },
+-  { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
+   { id: 'conclusions', title: 'Conclusions', Slide: ConclusionsSlide },
++  // Backup, for questions
++  { id: 'obstacles', title: 'Obstacles and limits', Slide: ObstaclesSlide },
+ ];
+diff --git a/web/src/deck/stats.ts b/web/src/deck/stats.ts
+index dadb246..3a21cf2 100644
+--- a/web/src/deck/stats.ts
++++ b/web/src/deck/stats.ts
+@@ -246,3 +246,67 @@ export const phoneMedianRank = { frozen: 4346, final: 1 };
+ 
+ /** Top-10 genre agreement of the final model, by the query's genre (test queries). */
+ export const genreAgreementBy = { hipHop: 0.648, latin: 0.639, christian: 0.223, childrens: 0.216 };
++
++/**
++ * The direct test (Beat-Recommender notebooks/heard_alike.ipynb, run on the demo's model files): for each song,
++ * its 10 closest-sounding songs by other artists vs 10 random songs of the same genre and decade. Popularity is
++ * a song's position among the catalog's songs of the same year (0 to 1). A hit is the top 10% of its decade.
++ * `pending: true` until the notebook has been run: replace this whole block with the one it prints.
++ */
++export interface HeardAlike {
++  pending: boolean;
++  songs: number;
++  hits: number;
++  spearman: { sound: number; shelf: number; random: number };
++  spearmanCi: { sound: number[]; shelf: number[] };
++  hitNeighboursAreHits: { sound: number; shelf: number; random: number };
++  hitNeighboursBottomHalf: number;
++  hitsWith3BottomHalf: number;
++  curve: { bin: string; sound: number; shelf: number; random: number }[];
++  era?: {
++    sameDecade: { sound: number; genreAnyDecade: number; random: number };
++    popSameDecade: number;
++    popSameGenre: number;
++    popSongs: number;
++  };
++  siblings?: {
++    songs: number;
++    spearmanSound: number;
++    spearmanRandom: number;
++    hitSiblingsNotHits: number;
++  };
++}
++
++export const heardAlike: HeardAlike = {
++  pending: true,
++  songs: 0,
++  hits: 0,
++  spearman: { sound: 0, shelf: 0, random: 0 },
++  spearmanCi: { sound: [0, 0], shelf: [0, 0] },
++  hitNeighboursAreHits: { sound: 0, shelf: 0, random: 0 },
++  hitNeighboursBottomHalf: 0,
++  hitsWith3BottomHalf: 0,
++  curve: [],
++};
++
++/**
++ * How hits differ from the rest in sound, Cohen's d (positive: hits are higher), our 293,179-song catalog without
++ * functional audio, hit = top 10% of its decade (Beat-Recommender notebooks/runs/stage4_hit_eda_executed.ipynb,
++ * section 5). By decade where the change is the story.
++ */
++export const hitSound = [
++  { feature: 'Loudness', d: 0.19 },
++  { feature: 'Energy', d: 0.12 },
++  { feature: 'Danceability', d: 0.09 },
++  { feature: 'Tempo', d: 0.05 },
++  { feature: 'Acousticness', d: -0.16 },
++  { feature: 'Speechiness', d: -0.19 },
++  { feature: 'Instrumentalness', d: -0.2 },
++];
++export const hitSoundArtist = { all: 0.82, by2010s: 1.03 };
++export const hitSoundShift = {
++  speech1980s: -0.54,
++  speech2010s: -0.01,
++  energy1990s: 0.18,
++  energy2010s: 0.01,
++};
+-- 
+2.43.0
+
