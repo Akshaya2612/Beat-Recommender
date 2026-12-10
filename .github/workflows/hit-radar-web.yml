@@ -3,9 +3,9 @@ name: web
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/web.yml']
+    paths: ['hit-radar/web/**', '.github/workflows/hit-radar-web.yml']
   pull_request:
-    paths: ['web/**', '.github/workflows/web.yml']
+    paths: ['hit-radar/web/**', '.github/workflows/hit-radar-web.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,14 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: web
+        working-directory: hit-radar/web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: hit-radar/web/package-lock.json
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
@@ -36,7 +36,7 @@ jobs:
           VITE_SEARCH_ENABLED: ${{ vars.SEARCH_ENABLED }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: hit-radar/web/dist
 
   deploy:
     needs: check
