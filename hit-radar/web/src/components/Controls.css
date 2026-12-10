@@ -1,0 +1,61 @@
+.controls {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.controls__panel {
+  display: grid;
+  gap: 16px;
+}
+
+.controls__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.clip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 5%);
+  font-size: 13px;
+}
+
+.clip-chip__name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clip-chip__time {
+  color: var(--color-fog);
+  font-size: 12px;
+}
+
+.clip-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-fog);
+}
+
+.clip-chip__remove:hover {
+  background: rgb(255 255 255 / 8%);
+  color: var(--color-paper);
+}
+
+@media (max-width: 860px) {
+  .controls__row {
+    justify-content: center;
+  }
+}

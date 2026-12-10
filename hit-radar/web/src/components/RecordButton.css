@@ -1,0 +1,92 @@
+.record-button {
+  --ripple: 3s;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 25%;
+  min-width: 72px;
+  max-width: 92px;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  transition: opacity 0.2s;
+}
+
+/*
+ * Just the mic icon. A drop of water keeps falling on it: two soft teal and iris discs spread
+ * out from the icon like ripples and fade. The icon itself never changes size.
+ */
+.record-button--primary,
+.record-button--recording {
+  color: var(--color-paper);
+  background: transparent;
+}
+
+.record-button--primary::before,
+.record-button--recording::before,
+.record-button--primary::after,
+.record-button--recording::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(2 184 204 / 55%) 40%,
+    rgb(2 184 204 / 20%) 75%,
+    transparent
+  );
+  filter: blur(1.5px);
+  opacity: 0;
+  animation: ring var(--ripple) ease-out infinite;
+}
+
+.record-button--primary::after,
+.record-button--recording::after {
+  background: radial-gradient(
+    closest-side,
+    rgb(99 102 241 / 55%) 40%,
+    rgb(99 102 241 / 20%) 75%,
+    transparent
+  );
+  animation-delay: calc(var(--ripple) / 3);
+}
+
+/* While recording the drops fall faster. */
+.record-button--recording {
+  --ripple: 1.3s;
+}
+
+.record-button--quiet {
+  background: var(--color-obsidian);
+  color: var(--color-mist);
+  box-shadow: var(--inset-border);
+}
+
+.record-button:disabled {
+  opacity: 0.45;
+}
+
+@keyframes ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-button--primary,
+  .record-button--recording,
+  .record-button--primary::before,
+  .record-button--recording::before,
+  .record-button--primary::after,
+  .record-button--recording::after {
+    animation: none;
+  }
+}
