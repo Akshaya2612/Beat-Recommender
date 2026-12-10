@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hitradar"
+version = "0.1.0"
+description = "Song hit prediction and musical-taste recommendation (class ML project)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "huggingface_hub>=0.23",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ipykernel>=6.29", "jupyterlab>=4.0", "matplotlib>=3.8", "pretty_midi>=0.2.10",
+       "scikit-learn>=1.4", "scipy>=1.11", "seaborn>=0.13"]
+
+llm = ["anthropic>=0.40"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,39 @@
+# Data source settings. Paths are relative to the repository root.
+
+embeat:
+  repo_id: GD-Studio/embeat_45m_spotify_tracks
+  repo_type: dataset
+  allow_patterns:
+    - "data/*.parquet"
+  raw_dir: data/raw/embeat
+
+genius:
+  # Public, MIT. English songs with lyrics; columns: title, artist, tag, year, lyrics.
+  repo_id: theelderemo/genius-lyrics-cleaned
+  repo_type: dataset
+  allow_patterns:
+    - "data/*.parquet"
+  raw_dir: data/raw/genius
+  output: data/processed/lyrics.parquet
+
+gigamidi:
+  # CC BY-NC 4.0, non-commercial. Cite: Lee et al., TISMIR 2025 (see README).
+  # Spotify IDs are only in the metadata CSV: the parquet files have that column empty.
+  repo_id: Metacreation/GigaMIDI
+  repo_type: dataset
+  allow_patterns:
+    - "Final-Metadata-Extended-GigaMIDI-Dataset-updated.csv"
+    - "v2.0.0/*.parquet"
+  raw_dir: data/raw/gigamidi
+  output: data/processed/midi_matches.parquet
+
+msd:
+  # Million Song Dataset metadata, and Lakh MIDI Dataset (LMD) matches to it.
+  # LMD is CC BY 4.0. Check the MSD terms before publishing results.
+  # match_scores.json maps MSD track id -> {MIDI md5: score}; the tar holds the matched MIDI files.
+  files:
+    track_metadata.db: http://millionsongdataset.com/sites/default/files/AdditionalFiles/track_metadata.db
+    match_scores.json: http://hog.ee.columbia.edu/craffel/lmd/match_scores.json
+    lmd_matched.tar.gz: http://hog.ee.columbia.edu/craffel/lmd/lmd_matched.tar.gz
+  raw_dir: data/raw/msd
+  output: data/processed/msd_matches.parquet
